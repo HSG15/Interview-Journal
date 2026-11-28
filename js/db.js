@@ -103,14 +103,83 @@ window.DB = (() => {
     });
   }
 
+  // Helper: get or wait for Supabase client
+  async function getClient() {
+    if (window.SupabaseClient) return window.SupabaseClient;
+    if (window.getSupabaseClient) return await window.getSupabaseClient();
+    return null;
+  }
+
+  // Helper: sanitize objects before sending to Supabase so unmapped properties don't cause 400 errors
+  function sanitizeForSupabase(storeName, item) {
+    if (!item) return item;
+    if (storeName === 'companies') {
+      return {
+        id: item.id,
+        name: item.name || '',
+        location: item.location || '',
+        status: item.status || 'On Hold',
+        notes: item.notes || '',
+        created_at: item.created_at || new Date().toISOString(),
+        updated_at: item.updated_at || new Date().toISOString()
+      };
+    }
+    if (storeName === 'interview_rounds') {
+      return {
+        id: item.id,
+        company_id: item.company_id,
+        date: item.date || null,
+        time: item.time || '',
+        round: item.round || '',
+        interviewer: item.interviewer || '',
+        duration: item.duration || 60,
+        mode: item.mode || 'Video',
+        location: item.location || '',
+        confidence: item.confidence || 5,
+        difficulty: item.difficulty || 5,
+        outcome: item.outcome || 'Pending',
+        notes: item.notes || '',
+        created_at: item.created_at || new Date().toISOString(),
+        updated_at: item.updated_at || new Date().toISOString()
+      };
+    }
+    if (storeName === 'topics') {
+      return {
+        id: item.id,
+        name: item.name
+      };
+    }
+    if (storeName === 'questions') {
+      return {
+        id: item.id,
+        interview_id: item.interview_id,
+        topic_id: item.topic_id || null,
+        question: item.question,
+        status: item.status || 'Answered',
+        notes: item.notes || '',
+        created_at: item.created_at || new Date().toISOString()
+      };
+    }
+    return item;
+  }
+
   // Cloud (Supabase) + Local Hybrid Operations
   async function getAll(storeName) {
-    if (window.SupabaseClient) {
+    const client = await getClient();
+    if (client) {
       try {
-        const { data, error } = await window.SupabaseClient.from(storeName).select('*');
+        const { data, error } = await client.from(storeName).select('*');
         if (!error && data) {
-          // Cache to local IndexedDB in background
-          putAllLocal(storeName, data).catch(() => {});
+          if (data.length > 0) {
+            // Cache to local IndexedDB in background
+            putAllLocal(storeName, data).catch(() => {});
+            return data;
+          }
+          // If cloud is empty, fallback to local so user doesn't see a blank screen
+          const localData = await getAllLocal(storeName);
+          if (localData && localData.length > 0) {
+            return localData;
+          }
           return data;
         }
         if (error) console.warn(`Supabase select error (${storeName}):`, error.message);
@@ -122,9 +191,10 @@ window.DB = (() => {
   }
 
   async function get(storeName, id) {
-    if (window.SupabaseClient) {
+    const client = await getClient();
+    if (client) {
       try {
-        const { data, error } = await window.SupabaseClient.from(storeName).select('*').eq('id', id).maybeSingle();
+        const { data, error } = await client.from(storeName).select('*').eq('id', id).maybeSingle();
         if (!error && data) {
           putLocal(storeName, data).catch(() => {});
           return data;
@@ -141,9 +211,11 @@ window.DB = (() => {
     // Save to local first for zero latency
     await putLocal(storeName, data);
 
-    if (window.SupabaseClient) {
+    const client = await getClient();
+    if (client) {
       try {
-        const { error } = await window.SupabaseClient.from(storeName).upsert(data);
+        const cleanPayload = sanitizeForSupabase(storeName, data);
+        const { error } = await client.from(storeName).upsert(cleanPayload);
         if (error) console.error(`Supabase put error (${storeName}):`, error.message);
       } catch (err) {
         console.warn(`Supabase put failed for ${storeName}:`, err);
@@ -155,9 +227,10 @@ window.DB = (() => {
   async function remove(storeName, id) {
     await removeLocal(storeName, id);
 
-    if (window.SupabaseClient) {
+    const client = await getClient();
+    if (client) {
       try {
-        const { error } = await window.SupabaseClient.from(storeName).delete().eq('id', id);
+        const { error } = await client.from(storeName).delete().eq('id', id);
         if (error) console.error(`Supabase delete error (${storeName}):`, error.message);
       } catch (err) {
         console.warn(`Supabase delete failed for ${storeName}:`, err);
@@ -169,9 +242,10 @@ window.DB = (() => {
   async function clear(storeName) {
     await clearLocal(storeName);
 
-    if (window.SupabaseClient) {
+    const client = await getClient();
+    if (client) {
       try {
-        await window.SupabaseClient.from(storeName).delete().neq('id', '___non_existent___');
+        await client.from(storeName).delete().neq('id', '___non_existent___');
       } catch (err) {
         console.warn(`Supabase clear failed for ${storeName}:`, err);
       }
@@ -181,9 +255,11 @@ window.DB = (() => {
   async function putAll(storeName, items) {
     await putAllLocal(storeName, items);
 
-    if (window.SupabaseClient && items.length > 0) {
+    const client = await getClient();
+    if (client && items.length > 0) {
       try {
-        const { error } = await window.SupabaseClient.from(storeName).upsert(items);
+        const cleanItems = items.map(item => sanitizeForSupabase(storeName, item));
+        const { error } = await client.from(storeName).upsert(cleanItems);
         if (error) console.error(`Supabase putAll error (${storeName}):`, error.message);
       } catch (err) {
         console.warn(`Supabase putAll failed for ${storeName}:`, err);
@@ -193,9 +269,10 @@ window.DB = (() => {
 
   // Automatic one-time sync: pushes existing local IndexedDB data to Supabase if Supabase is empty
   async function syncLocalToSupabaseIfEmpty() {
-    if (!window.SupabaseClient) return;
+    const client = await getClient();
+    if (!client) return;
     try {
-      const { data, error } = await window.SupabaseClient.from('companies').select('id').limit(1);
+      const { data, error } = await client.from('companies').select('id').limit(1);
       if (!error && (!data || data.length === 0)) {
         const [comps, ints, topics, qs] = await Promise.all([
           getAllLocal('companies'),
@@ -204,11 +281,34 @@ window.DB = (() => {
           getAllLocal('questions')
         ]);
 
-        if (comps.length > 0) await window.SupabaseClient.from('companies').upsert(comps);
-        if (ints.length > 0) await window.SupabaseClient.from('interview_rounds').upsert(ints);
-        if (topics.length > 0) await window.SupabaseClient.from('topics').upsert(topics);
-        if (qs.length > 0) await window.SupabaseClient.from('questions').upsert(qs);
-        console.log('✅ Initial local data synced to Supabase cloud database!');
+        if (comps.length > 0) {
+          console.log(`🔄 Syncing ${comps.length} local companies, ${ints.length} rounds to Supabase...`);
+          const cleanComps = comps.map(c => sanitizeForSupabase('companies', c));
+          const cleanInts = ints.map(i => sanitizeForSupabase('interview_rounds', i));
+          const cleanTopics = topics.map(t => sanitizeForSupabase('topics', t));
+          const cleanQs = qs.map(q => sanitizeForSupabase('questions', q));
+
+          if (cleanComps.length > 0) {
+            const res = await client.from('companies').upsert(cleanComps);
+            if (res.error) console.error('Error syncing companies:', res.error);
+          }
+          if (cleanInts.length > 0) {
+            const res = await client.from('interview_rounds').upsert(cleanInts);
+            if (res.error) console.error('Error syncing rounds:', res.error);
+          }
+          if (cleanTopics.length > 0) {
+            const res = await client.from('topics').upsert(cleanTopics);
+            if (res.error) console.error('Error syncing topics:', res.error);
+          }
+          if (cleanQs.length > 0) {
+            const res = await client.from('questions').upsert(cleanQs);
+            if (res.error) console.error('Error syncing questions:', res.error);
+          }
+          console.log('✅ Initial local data synced to Supabase cloud database!');
+          if (window.Toast) {
+            Toast.show(`☁️ Synced ${cleanComps.length} companies to Cloud Database!`, 'success');
+          }
+        }
       }
     } catch (e) {
       console.warn('Sync to Supabase skipped:', e);

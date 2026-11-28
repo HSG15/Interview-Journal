@@ -17,5 +17,17 @@ function initSupabase() {
   return null;
 }
 
+window.getSupabaseClient = async function() {
+  if (window.SupabaseClient) return window.SupabaseClient;
+  initSupabase();
+  if (window.SupabaseClient) return window.SupabaseClient;
+  for (let i = 0; i < 30; i++) {
+    await new Promise(r => setTimeout(r, 100));
+    initSupabase();
+    if (window.SupabaseClient) return window.SupabaseClient;
+  }
+  return null;
+};
+
 initSupabase();
 
