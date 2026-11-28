@@ -292,16 +292,52 @@ window.Store = (() => {
 
   async function saveQuestions(interviewId, questionsData) {
     assertAdmin();
-    // Mark old as deleted
-    const oldQs = await getQuestionsByInterview(interviewId);
-    for (const q of oldQs) {
-      await deleteQuestion(q.id);
-    }
-    
+    const [oldQs, allTopics] = await Promise.all([
+      getQuestionsByInterview(interviewId),
+      DB.getAll('topics')
+    ]);
+
+    // Cache existing topics and batch-create any missing ones
+    const topicMap = {};
+    allTopics.forEach(t => {
+      if (t.name) topicMap[t.name.trim().toLowerCase()] = t.id;
+    });
+
+    const newTopics = [];
     for (const q of questionsData) {
-      q.interviewId = interviewId;
-      q.id = undefined; // Force new inserts
-      await saveQuestion(q);
+      const tName = (q.topic || '').trim();
+      if (tName && !topicMap[tName.toLowerCase()]) {
+        const newId = Utils.uuid();
+        topicMap[tName.toLowerCase()] = newId;
+        newTopics.push({ id: newId, name: tName });
+      }
+    }
+    if (newTopics.length > 0) {
+      await DB.putAll('topics', newTopics);
+    }
+
+    // Preserve existing question IDs and assign sequential descending timestamps
+    // so array order (0..N-1) matches getAllQuestions' created_at DESC sort.
+    const baseMs = Date.now();
+    const payloads = questionsData.map((q, idx) => ({
+      id: q.id || Utils.uuid(),
+      interview_id: interviewId,
+      topic_id: q.topic ? (topicMap[q.topic.trim().toLowerCase()] || null) : null,
+      question: q.question || '',
+      status: q.status || 'Answered',
+      notes: q.notes || '',
+      created_at: new Date(baseMs - idx * 1000).toISOString()
+    }));
+
+    // Upsert all current questions in a single batch BEFORE removing deleted rows
+    if (payloads.length > 0) {
+      await DB.putAll('questions', payloads);
+    }
+
+    const keepIds = new Set(payloads.map(p => p.id));
+    const removedIds = oldQs.filter(q => !keepIds.has(q.id)).map(q => q.id);
+    if (removedIds.length > 0) {
+      await DB.removeAll('questions', removedIds);
     }
   }
 

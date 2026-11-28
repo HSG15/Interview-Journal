@@ -163,6 +163,18 @@ window.DB = (() => {
     return item;
   }
 
+  async function replaceAllLocal(storeName, items) {
+    const db = await initDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      const store = tx.objectStore(storeName);
+      store.clear();
+      (items || []).forEach(item => store.put(item));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
   // Cloud (Supabase) + Local Hybrid Operations
   async function getAll(storeName) {
     const client = await getClient();
@@ -171,8 +183,8 @@ window.DB = (() => {
         const { data, error } = await client.from(storeName).select('*');
         if (!error && data) {
           if (data.length > 0) {
-            // Cache to local IndexedDB in background
-            putAllLocal(storeName, data).catch(() => {});
+            // Sync fresh snapshot to local IndexedDB in background (removes stale deleted rows)
+            replaceAllLocal(storeName, data).catch(() => {});
             return data;
           }
           // If cloud is empty, fallback to local so user doesn't see a blank screen
@@ -234,6 +246,29 @@ window.DB = (() => {
         if (error) console.error(`Supabase delete error (${storeName}):`, error.message);
       } catch (err) {
         console.warn(`Supabase delete failed for ${storeName}:`, err);
+      }
+    }
+    return true;
+  }
+
+  async function removeAll(storeName, ids) {
+    if (!ids || ids.length === 0) return true;
+    const db = await initDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      const store = tx.objectStore(storeName);
+      ids.forEach(id => store.delete(id));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+
+    const client = await getClient();
+    if (client) {
+      try {
+        const { error } = await client.from(storeName).delete().in('id', ids);
+        if (error) console.error(`Supabase batch delete error (${storeName}):`, error.message);
+      } catch (err) {
+        console.warn(`Supabase batch delete failed for ${storeName}:`, err);
       }
     }
     return true;
@@ -316,7 +351,7 @@ window.DB = (() => {
   }
 
   return {
-    initDB, getAll, get, put, putAll, remove, clear,
+    initDB, getAll, get, put, putAll, remove, removeAll, clear,
     getAllLocal, getLocal, putLocal, putAllLocal, removeLocal, clearLocal,
     syncLocalToSupabaseIfEmpty
   };
