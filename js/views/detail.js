@@ -7,6 +7,7 @@ window.DetailView = (() => {
 
   const VALID_STATUSES  = ['Answered', 'Not Answered', 'Not Sure'];
   const TOPICS = [
+    'AWS',
     'Python','PySpark','SQL','System Design',
     'Spark Concept','Project Related','DE Concept','Databricks','Behavioural','Other'
   ];
@@ -165,17 +166,9 @@ window.DetailView = (() => {
             ${questions.length > 0 ? `
             <div class="dv-meta-divider"></div>
             <div class="dv-stats-row">
-              <div class="dv-stat-item">
-                <div class="dv-stat-num dv-stat-green">${answered}</div>
-                <div class="dv-stat-label">Answered</div>
-              </div>
-              <div class="dv-stat-item">
-                <div class="dv-stat-num dv-stat-red">${notAns}</div>
-                <div class="dv-stat-label">Not Answered</div>
-              </div>
-              <div class="dv-stat-item">
-                <div class="dv-stat-num dv-stat-orange">${notSure}</div>
-                <div class="dv-stat-label">Not Sure</div>
+              <div class="dv-stat-item" style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:center; gap:8px; padding: 4px 0;">
+                <span class="dv-stat-num dv-q-count-badge" style="color:var(--c-accent); font-size:22px; font-weight:700;">${questions.length}</span>
+                <span class="dv-stat-label" style="font-size:13.5px; text-transform:none; font-weight:600; color:var(--c-text-3);">Questions Tracked</span>
               </div>
             </div>` : ''}
 
@@ -198,22 +191,13 @@ window.DetailView = (() => {
             </button>
           </div>
 
-          <!-- Topic & Status Filter Bar -->
+          <!-- Topic Filter Bar -->
           <div class="dv-filter-bar">
             <div class="dv-filter-group">
               <label class="dv-filter-label" for="dv-filter-topic">Topic:</label>
               <select class="dv-filter-select" id="dv-filter-topic">
                 <option value="ALL">All Topics</option>
                 ${TOPICS.map(t => `<option value="${t}">${t}</option>`).join('')}
-              </select>
-            </div>
-            <div class="dv-filter-group">
-              <label class="dv-filter-label" for="dv-filter-status">Status:</label>
-              <select class="dv-filter-select" id="dv-filter-status">
-                <option value="ALL">All Statuses</option>
-                <option value="Answered">Answered</option>
-                <option value="Not Answered">Not Answered</option>
-                <option value="Not Sure">Not Sure</option>
               </select>
             </div>
           </div>
@@ -240,25 +224,11 @@ window.DetailView = (() => {
               <label class="dv-modal-label">Question Text *</label>
               <textarea class="dv-modal-input dv-modal-textarea" id="dvm-question" rows="3" placeholder="Enter question asked…"></textarea>
             </div>
-            <div class="dv-modal-row">
-              <div class="dv-modal-field">
-                <label class="dv-modal-label">Topic</label>
-                <select class="dv-modal-input dv-modal-select" id="dvm-topic">
-                  ${TOPICS.map(t => `<option value="${t}">${t}</option>`).join('')}
-                </select>
-              </div>
-              <div class="dv-modal-field">
-                <label class="dv-modal-label">Answer Status</label>
-                <div class="dv-modal-chips" id="dvm-status-chips">
-                  ${VALID_STATUSES.map(s => `
-                    <button class="dv-status-chip ${statusChipClass(s)}" data-status="${s}">${s}</button>
-                  `).join('')}
-                </div>
-              </div>
-            </div>
             <div class="dv-modal-field">
-              <label class="dv-modal-label">Notes & Solution Highlights</label>
-              <textarea class="dv-modal-input dv-modal-textarea" id="dvm-notes" rows="2" placeholder="Key points, correct approach…"></textarea>
+              <label class="dv-modal-label">Topic</label>
+              <select class="dv-modal-input dv-modal-select" id="dvm-topic">
+                ${TOPICS.map(t => `<option value="${t}">${t}</option>`).join('')}
+              </select>
             </div>
           </div>
           <div class="dv-modal-footer">
@@ -277,30 +247,18 @@ window.DetailView = (() => {
 
   // ── Question Card ─────────────────────────────────────
   function renderQuestionCard(q) {
-    const status  = normaliseStatus(q);
-    const badgeCls = statusBadgeClass(status);
     return `
       <div class="sq-card" data-qid="${q.id}">
         <div class="sq-card-main">
           <div class="sq-card-top">
             <div class="sq-question-text">${Utils.escapeHtml(q.question)}</div>
             <div class="sq-card-actions">
-              <button class="sq-edit-btn" title="Edit question">${Icons.edit(14)}</button>
-              <button class="sq-chevron" title="Expand">${Icons.chevronDown(16)}</button>
+              <button class="sq-edit-btn" title="Edit question" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;border-radius:var(--r-sm);background:var(--c-fill-3);color:var(--c-text-2);cursor:pointer;">${Icons.edit(14)}</button>
+              <button class="sq-delete-btn" title="Delete question" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;border-radius:var(--r-sm);background:var(--c-fill-3);color:var(--c-red);cursor:pointer;">${Icons.trash(14)}</button>
             </div>
           </div>
           <div class="sq-badges">
             ${q.topic ? `<span class="sq-topic-badge">${Utils.escapeHtml(q.topic)}</span>` : ''}
-            <span class="sq-status-badge ${badgeCls}">${status}</span>
-          </div>
-        </div>
-        <div class="sq-card-body">
-          ${q.notes
-            ? `<div class="sq-notes">${Utils.escapeHtml(q.notes)}</div>`
-            : `<div class="sq-no-notes">No notes added.</div>`}
-          <div class="sq-card-body-actions">
-            <button class="sq-body-edit-btn" data-action="edit">${Icons.edit(13)} Edit</button>
-            <button class="sq-body-delete-btn" data-action="delete">${Icons.trash(13)} Delete</button>
           </div>
         </div>
       </div>
@@ -343,7 +301,6 @@ window.DetailView = (() => {
           try {
             await Store.deleteInterview(id);
             Toast.show('Round deleted', 'default');
-            // Go back to company detail, or home if no rounds left
             const remaining = await Store.getCompanyRounds(companyName);
             if (remaining.length > 0) {
               Router.push(`company/${encodeURIComponent(companyName)}`);
@@ -368,9 +325,8 @@ window.DetailView = (() => {
     el.querySelector('#dv-add-q')?.addEventListener('click', () => openQuestionModal(el, id, null));
     el.querySelector('#dv-empty-add-q')?.addEventListener('click', () => openQuestionModal(el, id, null));
 
-    // Filters (Topic & Status)
+    // Filters (Topic)
     el.querySelector('#dv-filter-topic')?.addEventListener('change', () => applyFilters(el, id));
-    el.querySelector('#dv-filter-status')?.addEventListener('change', () => applyFilters(el, id));
 
     // Question card interactions
     bindQuestionCards(el, id);
@@ -380,14 +336,11 @@ window.DetailView = (() => {
   }
 
   async function applyFilters(el, interviewId) {
-    const topicVal  = el.querySelector('#dv-filter-topic')?.value  || 'ALL';
-    const statusVal = el.querySelector('#dv-filter-status')?.value || 'ALL';
-    const allQs     = await Store.getQuestionsByInterview(interviewId);
+    const topicVal = el.querySelector('#dv-filter-topic')?.value || 'ALL';
+    const allQs    = await Store.getQuestionsByInterview(interviewId);
 
-    const filtered  = allQs.filter(q => {
-      const matchTopic  = (topicVal === 'ALL')  || (q.topic === topicVal);
-      const matchStatus = (statusVal === 'ALL') || (normaliseStatus(q) === statusVal);
-      return matchTopic && matchStatus;
+    const filtered = allQs.filter(q => {
+      return (topicVal === 'ALL') || (q.topic === topicVal);
     });
 
     const listEl = el.querySelector('#dv-q-list');
@@ -406,46 +359,16 @@ window.DetailView = (() => {
 
   function bindQuestionCards(el, id) {
     el.querySelectorAll('.sq-card').forEach(card => {
-      const qid  = card.dataset.qid;
-      const chevron = card.querySelector('.sq-chevron');
-      const body    = card.querySelector('.sq-card-body');
-
-      // Accordion toggle
-      card.querySelector('.sq-card-main').addEventListener('click', (e) => {
-        if (e.target.closest('.sq-edit-btn') || e.target.closest('.sq-chevron')) return;
-        toggleAccordion(card, body, chevron);
-      });
-      chevron.addEventListener('click', () => toggleAccordion(card, body, chevron));
-
-      // Inline edit button
-      card.querySelector('.sq-edit-btn').addEventListener('click', (e) => {
+      const qid = card.dataset.qid;
+      card.querySelector('.sq-edit-btn')?.addEventListener('click', (e) => {
         e.stopPropagation();
         openQuestionModal(el, id, qid);
       });
-
-      // Body action buttons
-      card.querySelector('[data-action="edit"]').addEventListener('click', () => openQuestionModal(el, id, qid));
-      card.querySelector('[data-action="delete"]').addEventListener('click', () => deleteQuestion(el, id, qid, card));
-    });
-  }
-
-  function toggleAccordion(card, body, chevron) {
-    const isOpen = card.classList.contains('sq-card-open');
-    if (isOpen) {
-      body.style.maxHeight = body.scrollHeight + 'px';
-      requestAnimationFrame(() => {
-        body.style.maxHeight = '0';
-        body.style.opacity   = '0';
+      card.querySelector('.sq-delete-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteQuestion(el, id, qid, card);
       });
-      card.classList.remove('sq-card-open');
-      chevron.style.transform = 'rotate(0deg)';
-    } else {
-      body.style.maxHeight = body.scrollHeight + 'px';
-      body.style.opacity   = '1';
-      setTimeout(() => { body.style.maxHeight = 'none'; }, 320);
-      card.classList.add('sq-card-open');
-      chevron.style.transform = 'rotate(180deg)';
-    }
+    });
   }
 
   // ── Question Add / Edit Modal ─────────────────────────
@@ -455,9 +378,10 @@ window.DetailView = (() => {
     _activeQid = qid;
     const isNew = !qid;
 
-    const titleEl  = el.querySelector('#dvm-title');
-    const deleteBtn = el.querySelector('#dvm-delete');
-    const qField   = el.querySelector('#dvm-question');
+    const titleEl    = el.querySelector('#dvm-title');
+    const deleteBtn  = el.querySelector('#dvm-delete');
+    const qField     = el.querySelector('#dvm-question');
+    const topicField = el.querySelector('#dvm-topic');
 
     qField.style.borderColor = 'var(--c-separator-hard)';
 
@@ -465,13 +389,7 @@ window.DetailView = (() => {
       if (titleEl) titleEl.textContent = 'Add Question';
       if (deleteBtn) deleteBtn.style.display = 'none';
       qField.value = '';
-      el.querySelector('#dvm-notes').value = '';
-      el.querySelector('#dvm-topic').value = TOPICS[0];
-
-      // Set default Answered chip
-      el.querySelectorAll('#dvm-status-chips .dv-status-chip').forEach(chip => {
-        chip.classList.toggle('active', chip.dataset.status === 'Answered');
-      });
+      if (topicField) topicField.value = TOPICS[0];
     } else {
       if (titleEl) titleEl.textContent = 'Edit Question';
       if (deleteBtn) deleteBtn.style.display = 'block';
@@ -479,15 +397,8 @@ window.DetailView = (() => {
       Store.getQuestionsByInterview(interviewId).then(questions => {
         const q = questions.find(q => q.id === qid);
         if (!q) return;
-
-        const status = normaliseStatus(q);
         qField.value = q.question || '';
-        el.querySelector('#dvm-notes').value = q.notes || '';
-        el.querySelector('#dvm-topic').value = q.topic || TOPICS[0];
-
-        el.querySelectorAll('#dvm-status-chips .dv-status-chip').forEach(chip => {
-          chip.classList.toggle('active', chip.dataset.status === status);
-        });
+        if (topicField) topicField.value = q.topic || TOPICS[0];
       });
     }
 
@@ -505,14 +416,6 @@ window.DetailView = (() => {
   }
 
   function bindModal(el, id) {
-    // Status chip toggle
-    el.querySelectorAll('#dvm-status-chips .dv-status-chip').forEach(chip => {
-      chip.addEventListener('click', () => {
-        el.querySelectorAll('#dvm-status-chips .dv-status-chip').forEach(c => c.classList.remove('active'));
-        chip.classList.add('active');
-      });
-    });
-
     // Close
     el.querySelector('#dvm-cancel').addEventListener('click', () => closeQuestionModal(el));
     el.querySelector('#dv-modal-close').addEventListener('click', () => closeQuestionModal(el));
@@ -529,12 +432,8 @@ window.DetailView = (() => {
         return;
       }
 
-      const activeChip = el.querySelector('#dvm-status-chips .dv-status-chip.active');
-      const status     = activeChip ? activeChip.dataset.status : 'Answered';
-      const topic      = el.querySelector('#dvm-topic').value;
-      const notes      = el.querySelector('#dvm-notes').value.trim();
-
-      const targetQid  = _activeQid || undefined;
+      const topic     = el.querySelector('#dvm-topic').value;
+      const targetQid = _activeQid || undefined;
 
       try {
         const savedId = await Store.saveQuestion({
@@ -542,23 +441,19 @@ window.DetailView = (() => {
           interviewId: id,
           question:    questionText,
           topic,
-          status,
-          notes,
+          status:      'Answered',
+          notes:       '',
         });
 
         closeQuestionModal(el);
-
-        // Re-apply filters & refresh list
         await applyFilters(el, id);
 
-        // Highlight saved/added card
         const card = el.querySelector(`.sq-card[data-qid="${savedId}"]`);
         if (card) {
           card.classList.add('sq-card-just-saved');
           setTimeout(() => card.classList.remove('sq-card-just-saved'), 600);
         }
 
-        // Refresh sidebar stats & header counters
         await refreshStats(el, id);
         Toast.show(_activeQid ? 'Question updated' : 'Question added!', 'success');
       } catch (e) {
@@ -612,27 +507,15 @@ window.DetailView = (() => {
 
   async function refreshStats(el, id) {
     const questions = await Store.getQuestionsByInterview(id);
-    const answered  = questions.filter(q => normaliseStatus(q) === 'Answered').length;
-    const notAns    = questions.filter(q => normaliseStatus(q) === 'Not Answered').length;
-    const notSure   = questions.filter(q => normaliseStatus(q) === 'Not Sure').length;
-
-    const statGreen  = el.querySelector('.dv-stat-green');
-    const statRed    = el.querySelector('.dv-stat-red');
-    const statOrange = el.querySelector('.dv-stat-orange');
-    const countEl    = el.querySelector('.dv-q-count');
-    if (statGreen)  statGreen.textContent  = answered;
-    if (statRed)    statRed.textContent    = notAns;
-    if (statOrange) statOrange.textContent = notSure;
-    if (countEl)    countEl.textContent    = questions.length;
+    const countEl = el.querySelector('.dv-q-count');
+    const badgeCount = el.querySelector('.dv-q-count-badge');
+    if (countEl) countEl.textContent = questions.length;
+    if (badgeCount) badgeCount.textContent = questions.length;
   }
 
   // ── PDF Print ────────────────────────────────────────
   function printInterviewQuestions(interview, questions) {
-    const sColor = { 'Answered':'#1a7f3c','Not Answered':'#c0392b','Not Sure':'#b8600a' };
-    const sBg    = { 'Answered':'#d4edda','Not Answered':'#f8d7da','Not Sure':'#fff3cd' };
-
     const rows = questions.map((q, i) => {
-      const status = normaliseStatus(q);
       const topic  = q.topic || 'General';
       return `
         <tr>
@@ -642,9 +525,6 @@ window.DetailView = (() => {
           </td>
           <td style="padding:10px 14px;vertical-align:top;border-bottom:1px solid #e5e7eb;white-space:nowrap;">
             <span style="display:inline-block;background:#e8f0fe;color:#1a56db;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">${topic}</span>
-          </td>
-          <td style="padding:10px 14px;vertical-align:top;border-bottom:1px solid #e5e7eb;white-space:nowrap;">
-            <span style="display:inline-block;background:${sBg[status]||'#eee'};color:${sColor[status]||'#555'};padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">${status}</span>
           </td>
         </tr>`;
     }).join('');
@@ -671,7 +551,7 @@ window.DetailView = (() => {
   <h2>${interview.round}</h2>
   <div class="meta">${questions.length} question${questions.length!==1?'s':''} · ${Utils.formatDate(interview.date)} · Printed ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}</div>
   <table>
-    <thead><tr><th style="width:60%">Question</th><th style="width:20%">Topic</th><th style="width:20%">Label</th></tr></thead>
+    <thead><tr><th style="width:75%">Question</th><th style="width:25%">Topic</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
 </body>

@@ -343,12 +343,7 @@ window.CompanyDetailView = (() => {
   }
 
   function printQuestionsPDF(companyName, allQs) {
-    const sColor = { 'Answered':'#1a7f3c','Not Answered':'#c0392b','Not Sure':'#b8600a' };
-    const sBg    = { 'Answered':'#d4edda','Not Answered':'#f8d7da','Not Sure':'#fff3cd' };
-    const VALID  = ['Answered', 'Not Answered', 'Not Sure'];
-
     const rows = allQs.map((q, i) => {
-      const status = VALID.includes(q.status) ? q.status : 'Answered';
       const topic  = q.topic || 'General';
       return `
         <tr>
@@ -358,9 +353,6 @@ window.CompanyDetailView = (() => {
           </td>
           <td style="padding:10px 14px;vertical-align:top;border-bottom:1px solid #e5e7eb;white-space:nowrap;">
             <span style="display:inline-block;background:#e8f0fe;color:#1a56db;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">${topic}</span>
-          </td>
-          <td style="padding:10px 14px;vertical-align:top;border-bottom:1px solid #e5e7eb;white-space:nowrap;">
-            <span style="display:inline-block;background:${sBg[status]||'#eee'};color:${sColor[status]||'#555'};padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">${status}</span>
           </td>
         </tr>`;
     }).join('');
@@ -385,7 +377,7 @@ window.CompanyDetailView = (() => {
   <h1>${companyName}</h1>
   <div class="meta">${allQs.length} question${allQs.length!==1?'s':''} · Printed ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}</div>
   <table>
-    <thead><tr><th style="width:60%">Question</th><th style="width:20%">Topic</th><th style="width:20%">Status</th></tr></thead>
+    <thead><tr><th style="width:75%">Question</th><th style="width:25%">Topic</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
 </body>

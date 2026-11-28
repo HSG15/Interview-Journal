@@ -90,10 +90,6 @@ window.QuestionsView = (() => {
                 <option value="ALL">Topic</option>
                 ${topics.map(t => `<option value="${Utils.escapeHtml(t)}">${Utils.escapeHtml(t)}</option>`).join('')}
               </select>
-              <select class="cq-filter-dropdown" id="q-filter-status">
-                <option value="ALL">Status</option>
-                ${VALID_STATUSES.map(s => `<option value="${s}">${s}</option>`).join('')}
-              </select>
             </div>
           </div>
         </div>
@@ -125,7 +121,6 @@ window.QuestionsView = (() => {
     const searchInp = el.querySelector('#q-search');
     const compSel   = el.querySelector('#q-filter-company');
     const topicSel  = el.querySelector('#q-filter-topic');
-    const statusSel = el.querySelector('#q-filter-status');
     const list      = el.querySelector('#q-list');
     const noRes     = el.querySelector('#q-no-results');
     const countL    = el.querySelector('#q-count-label');
@@ -134,7 +129,6 @@ window.QuestionsView = (() => {
       const qText = searchInp.value.toLowerCase().trim();
       const compF = compSel.value;
       const topF  = topicSel.value;
-      const staF  = statusSel.value;
 
       let visible = 0;
 
@@ -142,7 +136,6 @@ window.QuestionsView = (() => {
         let show = true;
         if (compF !== 'ALL' && card.dataset.company !== compF) show = false;
         if (topF !== 'ALL' && card.dataset.topic !== topF) show = false;
-        if (staF !== 'ALL' && card.dataset.status !== staF) show = false;
         if (qText && !card.dataset.search.includes(qText)) show = false;
 
         card.style.display = show ? '' : 'none';
@@ -165,7 +158,6 @@ window.QuestionsView = (() => {
     searchInp?.addEventListener('input', applyFilters);
     compSel?.addEventListener('change', applyFilters);
     topicSel?.addEventListener('change', applyFilters);
-    statusSel?.addEventListener('change', applyFilters);
     
     el.querySelector('#btn-export-pdf')?.addEventListener('click', () => {
       window.print();
@@ -178,25 +170,19 @@ window.QuestionsView = (() => {
   }
 
   function renderQuestionCard(q, idx) {
-    const isAns = q.status === 'Answered';
-    const isNotAns = q.status === 'Not Answered';
-    const statusCls = isAns ? 'sq-badge-green' : isNotAns ? 'sq-badge-red' : 'sq-badge-orange';
-    
-    const searchText = `${q.question} ${q.notes || ''} ${q.topic || ''} ${q.companyName || ''}`.toLowerCase();
+    const searchText = `${q.question} ${q.topic || ''} ${q.companyName || ''}`.toLowerCase();
 
     return `
-      <div class="cq-q-card" data-idx="${idx}" data-company="${Utils.escapeHtml(q.companyName)}" data-topic="${Utils.escapeHtml(q.topic || '')}" data-status="${q.status}" data-search="${Utils.escapeHtml(searchText)}">
+      <div class="cq-q-card" data-idx="${idx}" data-company="${Utils.escapeHtml(q.companyName)}" data-topic="${Utils.escapeHtml(q.topic || '')}" data-search="${Utils.escapeHtml(searchText)}">
         <div class="cq-q-header">
           <div class="cq-q-text"><span style="color:var(--c-text-3); font-weight:var(--fw-semibold); font-size:var(--fs-footnote); margin-right:6px;">Q${idx + 1}</span>${Utils.escapeHtml(q.question)}</div>
         </div>
         <div class="cq-q-meta">
-          <span class="sq-status-badge ${statusCls}">${q.status}</span>
           ${q.topic ? `<span class="sq-topic-badge">${Utils.escapeHtml(q.topic)}</span>` : ''}
           <span class="cq-round-badge pressable" onclick="Router.push('detail/${q.interview_id}')">
             ${Utils.escapeHtml(q.companyName)}
           </span>
         </div>
-        ${q.notes ? `<div class="cq-q-notes">${Utils.escapeHtml(q.notes).replace(/\n/g, '<br>')}</div>` : ''}
       </div>
     `;
   }

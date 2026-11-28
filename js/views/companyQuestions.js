@@ -104,16 +104,6 @@ window.CompanyQuestionsView = (() => {
             </div>
 
             <div class="dv-filter-group">
-              <label class="dv-filter-label" for="cq-filter-status">Status:</label>
-              <select class="dv-filter-select" id="cq-filter-status">
-                <option value="ALL">All Statuses</option>
-                <option value="Answered">Answered</option>
-                <option value="Not Answered">Not Answered</option>
-                <option value="Not Sure">Not Sure</option>
-              </select>
-            </div>
-
-            <div class="dv-filter-group">
               <label class="dv-filter-label" for="cq-sort">Sort:</label>
               <select class="dv-filter-select" id="cq-sort">
                 <option value="NEWEST">Newest First</option>
@@ -144,22 +134,17 @@ window.CompanyQuestionsView = (() => {
   }
 
   function renderQuestionCard(q) {
-    const status = VALID_STATUSES.includes(q.status) ? q.status : 'Answered';
-    const statusCls = status === 'Answered' ? 'sq-badge-green' : status === 'Not Answered' ? 'sq-badge-red' : 'sq-badge-orange';
-
     return `
       <div class="cq-q-card" data-qid="${q.id}" data-round-id="${q.roundId}">
         <div class="cq-q-header">
           <div class="cq-q-text">${Utils.escapeHtml(q.question)}</div>
         </div>
         <div class="cq-q-meta">
-          <span class="sq-status-badge ${statusCls}">${status}</span>
           ${q.topic ? `<span class="sq-topic-badge">${Utils.escapeHtml(q.topic)}</span>` : ''}
           <span class="cq-round-badge pressable" data-goto-detail="${q.roundId}">
             ${Icons.briefcase(11)} ${Utils.escapeHtml(q.roundName)} · ${Utils.formatDate(q.roundDate)}
           </span>
         </div>
-        ${q.notes ? `<div class="cq-q-notes">${Utils.escapeHtml(q.notes)}</div>` : ''}
       </div>`;
   }
 
@@ -186,7 +171,6 @@ window.CompanyQuestionsView = (() => {
     const searchInput  = el.querySelector('#cq-search');
     const roundSelect  = el.querySelector('#cq-filter-round');
     const topicSelect  = el.querySelector('#cq-filter-topic');
-    const statusSelect = el.querySelector('#cq-filter-status');
     const sortSelect   = el.querySelector('#cq-sort');
 
     function updateView() {
@@ -212,7 +196,6 @@ window.CompanyQuestionsView = (() => {
     searchInput?.addEventListener('input', Utils.debounce(updateView, 180));
     roundSelect?.addEventListener('change', updateView);
     topicSelect?.addEventListener('change', updateView);
-    statusSelect?.addEventListener('change', updateView);
     sortSelect?.addEventListener('change', updateView);
   }
 
@@ -220,21 +203,17 @@ window.CompanyQuestionsView = (() => {
     const query    = (el.querySelector('#cq-search')?.value || '').trim().toLowerCase();
     const roundVal = el.querySelector('#cq-filter-round')?.value || 'ALL';
     const topicVal = el.querySelector('#cq-filter-topic')?.value || 'ALL';
-    const statusVal= el.querySelector('#cq-filter-status')?.value || 'ALL';
     const sortVal  = el.querySelector('#cq-sort')?.value || 'NEWEST';
 
     let result = allQs.filter(q => {
       const matchSearch = !query ||
         (q.question || '').toLowerCase().includes(query) ||
-        (q.notes    || '').toLowerCase().includes(query) ||
         (q.topic    || '').toLowerCase().includes(query);
 
       const matchRound  = roundVal === 'ALL' || q.roundName === roundVal;
       const matchTopic  = topicVal === 'ALL' || q.topic === topicVal;
-      const status      = VALID_STATUSES.includes(q.status) ? q.status : 'Answered';
-      const matchStatus = statusVal === 'ALL' || status === statusVal;
 
-      return matchSearch && matchRound && matchTopic && matchStatus;
+      return matchSearch && matchRound && matchTopic;
     });
 
     if (sortVal === 'NEWEST') {
@@ -247,11 +226,7 @@ window.CompanyQuestionsView = (() => {
   }
 
   function printFilteredQuestions(companyName, questions) {
-    const sColor = { 'Answered':'#1a7f3c','Not Answered':'#c0392b','Not Sure':'#b8600a' };
-    const sBg    = { 'Answered':'#d4edda','Not Answered':'#f8d7da','Not Sure':'#fff3cd' };
-
     const rows = questions.map((q, i) => {
-      const status = VALID_STATUSES.includes(q.status) ? q.status : 'Answered';
       const topic  = q.topic || 'General';
       return `
         <tr>
@@ -261,9 +236,6 @@ window.CompanyQuestionsView = (() => {
           </td>
           <td style="padding:10px 14px;vertical-align:top;border-bottom:1px solid #e5e7eb;white-space:nowrap;">
             <span style="display:inline-block;background:#e8f0fe;color:#1a56db;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">${topic}</span>
-          </td>
-          <td style="padding:10px 14px;vertical-align:top;border-bottom:1px solid #e5e7eb;white-space:nowrap;">
-            <span style="display:inline-block;background:${sBg[status]||'#eee'};color:${sColor[status]||'#555'};padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">${status}</span>
           </td>
         </tr>`;
     }).join('');
@@ -288,7 +260,7 @@ window.CompanyQuestionsView = (() => {
   <h1>${companyName} — Questions List</h1>
   <div class="meta">${questions.length} question${questions.length!==1?'s':''} · Printed ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}</div>
   <table>
-    <thead><tr><th style="width:60%">Question</th><th style="width:20%">Topic</th><th style="width:20%">Status</th></tr></thead>
+    <thead><tr><th style="width:75%">Question</th><th style="width:25%">Topic</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
 </body>

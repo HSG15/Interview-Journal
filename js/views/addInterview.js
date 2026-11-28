@@ -18,6 +18,7 @@ window.AddInterviewView = (() => {
   ];
 
   const TOPICS = [
+    'AWS',
     'Python',
     'PySpark',
     'SQL',
@@ -299,7 +300,6 @@ window.AddInterviewView = (() => {
     questionCounter++;
     const n = questionCounter;
     const currentTopic  = q.topic  || TOPICS[0];
-    const currentStatus = q.status || 'Answered';
 
     return `
       <div class="question-form-card" data-question-id="${q.id || ''}">
@@ -313,29 +313,11 @@ window.AddInterviewView = (() => {
             style="min-height:72px">${Utils.escapeHtml(q.question || '')}</textarea>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4)">
-          <div class="input-group" style="margin-bottom:0">
-            <label class="input-label">Topic</label>
-            <select class="input qf-topic">
-              ${TOPICS.map(t => `<option value="${t}" ${currentTopic === t ? 'selected' : ''}>${t}</option>`).join('')}
-            </select>
-          </div>
-
-          <div class="input-group" style="margin-bottom:0">
-            <label class="input-label">Answer Status</label>
-            <div class="chip-group qf-status-chips" style="flex-wrap:wrap">
-              ${QUESTION_STATUSES.map(s => `
-                <div class="chip ${s.cls} ${currentStatus === s.value ? 'active' : ''}"
-                  data-status="${s.value}">${s.label}</div>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-
         <div class="input-group" style="margin-bottom:0">
-          <label class="input-label">Notes & Solution Highlights</label>
-          <textarea class="input qf-notes" placeholder="Key points to revise, correct approach…"
-            style="min-height:56px">${Utils.escapeHtml(q.notes || '')}</textarea>
+          <label class="input-label">Topic</label>
+          <select class="input qf-topic">
+            ${TOPICS.map(t => `<option value="${t}" ${currentTopic === t ? 'selected' : ''}>${t}</option>`).join('')}
+          </select>
         </div>
       </div>
     `;
@@ -345,13 +327,6 @@ window.AddInterviewView = (() => {
     card.querySelector('.question-remove-btn').addEventListener('click', () => {
       card.style.animation = 'fadeInScale 0.2s var(--ease-out) reverse both';
       setTimeout(() => card.remove(), 200);
-    });
-
-    card.querySelectorAll('.qf-status-chips .chip').forEach(chip => {
-      chip.addEventListener('click', () => {
-        card.querySelectorAll('.qf-status-chips .chip').forEach(c => c.classList.remove('active'));
-        chip.classList.add('active');
-      });
     });
   }
 
@@ -397,8 +372,8 @@ window.AddInterviewView = (() => {
           id:       card.dataset.questionId || undefined,
           question: text,
           topic:    card.querySelector('.qf-topic').value,
-          status:   card.querySelector('.qf-status-chips .chip.active')?.dataset.status || 'Answered',
-          notes:    card.querySelector('.qf-notes').value.trim(),
+          status:   'Answered',
+          notes:    '',
         });
       });
 
