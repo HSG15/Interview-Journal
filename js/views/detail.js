@@ -162,16 +162,6 @@ window.DetailView = (() => {
               </div>` : ''}
             </div>
 
-            <!-- Stats row -->
-            ${questions.length > 0 ? `
-            <div class="dv-meta-divider"></div>
-            <div class="dv-stats-row">
-              <div class="dv-stat-item" style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:center; gap:8px; padding: 4px 0;">
-                <span class="dv-stat-num dv-q-count-badge" style="color:var(--c-accent); font-size:22px; font-weight:700;">${questions.length}</span>
-                <span class="dv-stat-label" style="font-size:13.5px; text-transform:none; font-weight:600; color:var(--c-text-3);">Questions Tracked</span>
-              </div>
-            </div>` : ''}
-
             <!-- Notes -->
             ${interview.notes ? `
             <div class="dv-meta-divider"></div>
