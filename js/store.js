@@ -5,31 +5,68 @@
 window.Store = (() => {
   const KEYS = {
     SETTINGS: 'ij_settings',
-    AUTH: 'ij_auth_user'
+    AUTH: 'ij_auth_user',
+    VIEWER_AUTH: 'ij_viewer_session'
+  };
+
+  const ADMIN_USERS = {
+    hsgiri: { id: 'admin-hsgiri', username: 'hsgiri', password: 'hsgiri', role: 'admin', initials: 'HG' },
+    ppanda: { id: 'admin-ppanda', username: 'ppanda', password: 'ppanda', role: 'admin', initials: 'PP' },
   };
 
   let currentUser = null;
 
+  function isAdmin() {
+    return Boolean(currentUser && currentUser.role === 'admin');
+  }
+
+  function isReadOnly() {
+    return !isAdmin();
+  }
+
+  function assertAdmin() {
+    if (!isAdmin()) {
+      throw new Error('Read-only access: only admins (hsgiri / ppanda) can modify data.');
+    }
+  }
+
   // ── Auth ─────────────────────────────────────────────
   async function initAuth() {
+    currentUser = null;
     try {
-      const stored = localStorage.getItem(KEYS.AUTH);
-      if (stored) {
-        currentUser = JSON.parse(stored);
+      const storedAdmin = localStorage.getItem(KEYS.AUTH);
+      if (storedAdmin) {
+        const parsed = JSON.parse(storedAdmin);
+        const key = (parsed?.username || '').toLowerCase();
+        if (parsed?.role === 'admin' && ADMIN_USERS[key]) {
+          const rec = ADMIN_USERS[key];
+          currentUser = { id: rec.id, username: rec.username, role: 'admin', initials: rec.initials };
+        } else {
+          localStorage.removeItem(KEYS.AUTH);
+        }
+      }
+
+      if (!currentUser) {
+        const storedViewer = sessionStorage.getItem(KEYS.VIEWER_AUTH);
+        if (storedViewer) {
+          const parsedViewer = JSON.parse(storedViewer);
+          if (parsedViewer?.role === 'viewer') {
+            currentUser = parsedViewer;
+          } else {
+            sessionStorage.removeItem(KEYS.VIEWER_AUTH);
+          }
+        }
       }
     } catch {
       currentUser = null;
-    }
-
-    // Default to community guest user so visitors can view and append without being blocked
-    if (!currentUser) {
-      currentUser = { id: 'public-community', username: 'Guest' };
     }
 
     // Watch for manual hash changes
     window.addEventListener('hashchange', () => {
       if (currentUser && window.location.hash === '#auth') {
         Router.replace('home');
+      } else if (!currentUser && window.location.hash !== '#auth') {
+        Router.replace('auth');
       }
     });
 
@@ -41,23 +78,48 @@ window.Store = (() => {
   }
 
   async function login(username, password) {
-    if (username === 'hsgiri' && password === 'hsgiri') {
-      const user = { id: 'local-user-1', username: 'hsgiri' };
+    const key = (username || '').trim().toLowerCase();
+    const record = ADMIN_USERS[key];
+    if (record && password === record.password) {
+      const user = {
+        id: record.id,
+        username: record.username,
+        role: 'admin',
+        initials: record.initials
+      };
+      sessionStorage.removeItem(KEYS.VIEWER_AUTH);
       localStorage.setItem(KEYS.AUTH, JSON.stringify(user));
       currentUser = user;
+      if (window.NavBar) NavBar.render('home');
       return user;
     }
     throw new Error('Invalid username or password.');
   }
 
+  async function loginAsViewer() {
+    const viewer = {
+      id: 'viewer-guest',
+      username: 'Guest Viewer',
+      role: 'viewer',
+      initials: 'RO'
+    };
+    localStorage.removeItem(KEYS.AUTH);
+    sessionStorage.setItem(KEYS.VIEWER_AUTH, JSON.stringify(viewer));
+    currentUser = viewer;
+    if (window.NavBar) NavBar.render('home');
+    return viewer;
+  }
+
   async function logout() {
     localStorage.removeItem(KEYS.AUTH);
+    sessionStorage.removeItem(KEYS.VIEWER_AUTH);
     currentUser = null;
+    if (window.NavBar) NavBar.hide();
   }
 
   // Unsupported auth endpoints for local prototype
-  async function signup() { throw new Error('Signup disabled in local prototype.'); }
-  async function resetPassword() { throw new Error('Reset disabled in local prototype.'); }
+  async function signup() { throw new Error('Signup disabled.'); }
+  async function resetPassword() { throw new Error('Reset disabled.'); }
 
   // ── Companies ───────────────────────────────────────
   async function getAllCompaniesRaw() {
@@ -77,6 +139,7 @@ window.Store = (() => {
   }
 
   async function saveCompany(companyData) {
+    assertAdmin();
     const now = new Date().toISOString();
     const payload = {
       id: companyData.id || Utils.uuid(),
@@ -93,6 +156,7 @@ window.Store = (() => {
   }
 
   async function deleteCompany(id) {
+    assertAdmin();
     await DB.remove('companies', id);
     return true;
   }
@@ -119,6 +183,7 @@ window.Store = (() => {
   }
 
   async function saveInterview(interviewData) {
+    assertAdmin();
     const now = new Date().toISOString();
     
     let comp = await getCompanyByName(interviewData.company);
@@ -154,6 +219,7 @@ window.Store = (() => {
   }
 
   async function deleteInterview(id) {
+    assertAdmin();
     await DB.remove('interview_rounds', id);
     return true;
   }
@@ -207,6 +273,7 @@ window.Store = (() => {
   }
 
   async function saveQuestion(qData) {
+    assertAdmin();
     const topicId = await ensureTopic(qData.topic);
     
     const payload = {
@@ -224,6 +291,7 @@ window.Store = (() => {
   }
 
   async function saveQuestions(interviewId, questionsData) {
+    assertAdmin();
     // Mark old as deleted
     const oldQs = await getQuestionsByInterview(interviewId);
     for (const q of oldQs) {
@@ -238,6 +306,7 @@ window.Store = (() => {
   }
 
   async function deleteQuestion(id) {
+    assertAdmin();
     await DB.remove('questions', id);
     return true;
   }
@@ -307,7 +376,7 @@ window.Store = (() => {
   }
 
   async function importData(jsonData) {
-    if (!currentUser) throw new Error('Must be logged in to import.');
+    assertAdmin();
     const data = JSON.parse(jsonData);
     
     // Clear current IndexedDB entirely to ensure a clean slate
@@ -410,6 +479,7 @@ window.Store = (() => {
   }
 
   async function clearAllData() {
+    assertAdmin();
     await Promise.all([
       DB.clear('companies'),
       DB.clear('interview_rounds'),
@@ -503,7 +573,7 @@ window.Store = (() => {
   }
 
   return {
-    initAuth, getUser, login, signup, resetPassword, logout,
+    initAuth, getUser, isAdmin, isReadOnly, login, loginAsViewer, signup, resetPassword, logout,
     getAllInterviews, getInterview, saveInterview, deleteInterview,
     getAllQuestions, getQuestionsByInterview, saveQuestion, saveQuestions, deleteQuestion,
     getStats, getSettings, saveSettings,

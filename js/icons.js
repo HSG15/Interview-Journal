@@ -34,6 +34,7 @@ window.Icons = (() => {
   const check       = (size=16) => svg('<polyline points="20 6 9 17 4 12"/>', size);
   const logOut      = (size=16) => svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>', size);
   const printer     = (size=16) => svg('<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>', size);
+  const eye         = (size=16) => svg('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>', size);
 
   // Status icons
   const checkCircle = (color='var(--c-green)') => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
@@ -67,7 +68,7 @@ window.Icons = (() => {
   return {
     home, calendar, plus, building, settingsIcon, messageCircle,
     search, edit, trash, chevronLeft, chevronRight, chevronDown, xMark, share, download, upload,
-    arrowUp, arrowDown, clipboard, sliders, check, logOut, printer,
+    arrowUp, arrowDown, clipboard, sliders, check, logOut, printer, eye,
     checkCircle, xCircle, clock,
     statusTick, statusClock, statusCross,
     briefcase, questionMark, bookOpen, star, mapPin, person, video, phone, tag, info,

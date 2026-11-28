@@ -92,9 +92,28 @@ window.Router = (() => {
     const container = document.getElementById('view-container');
     if (!container) return;
 
+    // ── Auth & Read-Only Guards ──
+    const currentUser = window.Store ? Store.getUser() : null;
+    if (!currentUser && route !== 'auth') {
+      route = 'auth';
+      window.history.replaceState(null, '', '#auth');
+    } else if (currentUser && route === 'auth') {
+      route = 'home';
+      window.history.replaceState(null, '', '#home');
+    } else if (currentUser && window.Store.isReadOnly() && (
+      route === 'add' ||
+      route.startsWith('add?') ||
+      route.startsWith('add/') ||
+      route.startsWith('edit/')
+    )) {
+      if (window.Toast) Toast.show('Read-only mode: sign in as Admin to add or edit', 'error');
+      route = 'home';
+      window.history.replaceState(null, '', '#home');
+    }
+
     const matched = matchRoute(route);
     if (!matched) {
-      push('home');
+      push(currentUser ? 'home' : 'auth');
       return;
     }
 
@@ -172,7 +191,12 @@ window.Router = (() => {
     });
 
     // Initial route
-    const initial = window.location.hash.slice(1) || 'home';
+    const user = window.Store ? Store.getUser() : null;
+    let initial = window.location.hash.slice(1) || (user ? 'home' : 'auth');
+    if (!user && initial !== 'auth') {
+      initial = 'auth';
+      window.history.replaceState(null, '', '#auth');
+    }
     history = [initial];
     navigate(initial);
   }

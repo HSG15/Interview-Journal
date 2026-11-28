@@ -21,14 +21,8 @@
   // ── Apply theme ─────────────────────────────────────
   applyInitialTheme();
 
-  // ── Render bottom nav ────────────────────────────────
-  NavBar.render('home');
-
-  // Hide navbar on auth route immediately
-  const initialHash = window.location.hash.slice(1) || 'home';
-  if (initialHash === 'auth') {
-    NavBar.hide();
-  }
+  // ── Hide navbar until auth resolves ─────────────────
+  NavBar.hide();
 
   // ── Ensure bottom sheet overlay is in DOM ───────────
   if (!document.getElementById('sheet-backdrop')) {
@@ -52,8 +46,11 @@
 
   // ── Init auth and router ─────────────────────────────
   Store.initAuth().then(async () => {
-    if (window.DB && window.DB.syncLocalToSupabaseIfEmpty) {
+    if (Store.isAdmin() && window.DB && window.DB.syncLocalToSupabaseIfEmpty) {
       await window.DB.syncLocalToSupabaseIfEmpty();
+    }
+    if (Store.getUser()) {
+      NavBar.render('home');
     }
     Router.init();
     console.log('🎯 Interview Journal — loaded.');

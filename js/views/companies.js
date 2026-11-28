@@ -49,10 +49,11 @@ window.CompaniesView = (() => {
           <div class="empty-state">
             <div class="empty-icon">${Icons.building(40)}</div>
             <div class="empty-title">No companies yet</div>
-            <div class="empty-subtitle">Add your first interview to start tracking.</div>
+            <div class="empty-subtitle">${Store.isAdmin() ? 'Add your first interview to start tracking.' : 'No recorded companies yet.'}</div>
+            ${Store.isAdmin() ? `
             <button class="btn btn-primary" onclick="Router.push('add')">
               ${Icons.plus(16)} Add Interview
-            </button>
+            </button>` : ''}
           </div>
         `}
       </div>

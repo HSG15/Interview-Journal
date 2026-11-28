@@ -1,6 +1,7 @@
 /* ===================================================
    INTERVIEW JOURNAL — Settings View
    Redesigned: Compact SaaS Layout (Linear / Raycast / Apple)
+   Role-Aware: HG / PP Admin vs Read-Only Viewer
    =================================================== */
 
 window.SettingsView = (() => {
@@ -21,14 +22,23 @@ window.SettingsView = (() => {
       const settings = Store.getSettings();
       const stats = await Store.getStats();
       const user = Store.getUser();
+      const isAdmin = Store.isAdmin();
 
-      const username = user?.user_metadata?.username || user?.username || user?.email?.split('@')[0] || 'Guest';
-      const email = user?.email || '';
-      const isGuest = user?.id === 'public-community' || username.toLowerCase() === 'guest';
-      const workspaceBadge = isGuest ? 'Public Workspace' : 'Personal Account';
-      const accountSubtitle = email || (isGuest
-        ? 'Community interview tracker · Changes sync automatically'
-        : 'Signed in · Cloud & local synced');
+      const username = user?.username || (isAdmin ? 'Admin' : 'Guest Viewer');
+      const avatarText = user?.initials || (username.toLowerCase() === 'hsgiri' ? 'HG' : username.toLowerCase() === 'ppanda' ? 'PP' : 'RO');
+      const avatarStyle = !isAdmin
+        ? 'background:linear-gradient(135deg,#64748B,#475569);box-shadow:none;'
+        : avatarText === 'PP'
+          ? 'background:linear-gradient(135deg,#8B5CF6,#EC4899);'
+          : 'background:linear-gradient(135deg,#007AFF,#5856D6);';
+
+      const workspaceBadge = isAdmin ? 'Admin' : 'Read-Only Viewer';
+      const badgeStyle = isAdmin
+        ? ''
+        : 'background:var(--c-fill-3);color:var(--c-text-2);';
+      const accountSubtitle = isAdmin
+        ? 'Full access · Add, edit, delete, import & clear enabled'
+        : 'Read & export only · Editing, import & erase are hidden';
 
       el.innerHTML = `
         <div class="settings-view">
@@ -48,17 +58,17 @@ window.SettingsView = (() => {
             <!-- 2. Account Card -->
             <section class="st-card" aria-label="Account">
               <div class="st-account-row">
-                <div class="st-avatar">${Utils.escapeHtml(username.charAt(0).toUpperCase())}</div>
+                <div class="st-avatar" style="${avatarStyle}">${Utils.escapeHtml(avatarText)}</div>
                 <div class="st-account-info">
                   <div class="st-account-name-row">
                     <span class="st-account-name">${Utils.escapeHtml(username)}</span>
-                    <span class="st-account-badge">${workspaceBadge}</span>
+                    <span class="st-account-badge" style="${badgeStyle}">${workspaceBadge}</span>
                   </div>
                   <div class="st-account-sub">${Utils.escapeHtml(accountSubtitle)}</div>
                 </div>
                 <button type="button" class="st-btn-signout" id="logout-btn">
-                  ${Icons.logOut(14)}
-                  <span>Sign Out</span>
+                  ${isAdmin ? Icons.logOut(14) : Icons.lock(14)}
+                  <span>${isAdmin ? 'Sign Out' : 'Admin Sign In'}</span>
                 </button>
               </div>
             </section>
@@ -102,6 +112,7 @@ window.SettingsView = (() => {
                 <span class="st-action-pill">${Icons.download(13)} Export JSON</span>
               </div>
 
+              ${isAdmin ? `
               <div class="st-action-row" id="import-btn" role="button" tabindex="0">
                 <div class="st-action-left">
                   <div class="st-action-icon" style="background:var(--c-accent-soft);color:var(--c-accent)">
@@ -113,10 +124,11 @@ window.SettingsView = (() => {
                   </div>
                 </div>
                 <span class="st-action-pill">${Icons.upload(13)} Choose File</span>
-              </div>
+              </div>` : ''}
             </section>
 
-            <!-- 6. Danger Zone -->
+            ${isAdmin ? `
+            <!-- 6. Danger Zone (Admin Only) -->
             <section class="st-card st-card-flush st-card-danger" aria-label="Danger zone">
               <div class="st-card-band-header">
                 <span class="st-card-title st-card-title-danger">${Icons.trash(13)} Danger Zone</span>
@@ -134,7 +146,7 @@ window.SettingsView = (() => {
                 </div>
                 <span class="st-action-pill st-action-pill-danger">Clear Data</span>
               </div>
-            </section>
+            </section>` : ''}
 
             <!-- 7. Compact About Footer -->
             <footer class="st-about-bar">
@@ -151,8 +163,7 @@ window.SettingsView = (() => {
 
           </div>
 
-          <!-- Hidden file input for import -->
-          <input type="file" id="import-file-input" accept=".json" style="display:none" />
+          ${isAdmin ? '<input type="file" id="import-file-input" accept=".json" style="display:none" />' : ''}
         </div>
       `;
 
@@ -177,6 +188,7 @@ window.SettingsView = (() => {
 
       // ── Keyboard helper for role="button" rows ──
       function bindButtonKey(element, handler) {
+        if (!element) return;
         element.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -185,8 +197,12 @@ window.SettingsView = (() => {
         });
       }
 
-      // ── Logout ──
+      // ── Logout / Switch to Login ──
       el.querySelector('#logout-btn').addEventListener('click', () => {
+        if (!isAdmin) {
+          Store.logout().then(() => Router.replace('auth'));
+          return;
+        }
         Modal.confirm({
           title: 'Sign Out?',
           message: 'You will be returned to the login screen.',
@@ -217,50 +233,51 @@ window.SettingsView = (() => {
       exportBtn.addEventListener('click', handleExport);
       bindButtonKey(exportBtn, handleExport);
 
-      // ── Import ──
-      const fileInput = el.querySelector('#import-file-input');
-      const importBtn = el.querySelector('#import-btn');
-      importBtn.addEventListener('click', () => fileInput.click());
-      bindButtonKey(importBtn, () => fileInput.click());
+      // ── Admin-only Data Controls (Import & Clear All) ──
+      if (isAdmin) {
+        const fileInput = el.querySelector('#import-file-input');
+        const importBtn = el.querySelector('#import-btn');
+        importBtn?.addEventListener('click', () => fileInput.click());
+        bindButtonKey(importBtn, () => fileInput.click());
 
-      fileInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async (event) => {
-          try {
-            await Store.importData(event.target.result);
-            Toast.show('Data imported! Syncing to cloud...', 'success');
-            setTimeout(() => window.location.reload(), 1500);
-          } catch (err) {
-            Toast.show('Import failed: ' + err.message, 'error');
-          }
-        };
-        reader.readAsText(file);
-      });
-
-      // ── Clear all ──
-      const handleClear = () => {
-        Modal.confirm({
-          title: 'Clear All Data?',
-          message: 'This will permanently delete all your interviews, questions, and companies. This cannot be undone.',
-          confirmText: 'Delete Everything',
-          cancelText: 'Cancel',
-          danger: true,
-          onConfirm: async () => {
+        fileInput?.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async (event) => {
             try {
-              await Store.clearAllData();
-              Toast.show('All data cleared.', 'success');
-              setTimeout(() => window.location.reload(), 1000);
+              await Store.importData(event.target.result);
+              Toast.show('Data imported! Syncing to cloud...', 'success');
+              setTimeout(() => window.location.reload(), 1500);
             } catch (err) {
-              Toast.show('Failed to clear data.', 'error');
+              Toast.show('Import failed: ' + err.message, 'error');
             }
-          }
+          };
+          reader.readAsText(file);
         });
-      };
-      const clearBtn = el.querySelector('#clear-btn');
-      clearBtn.addEventListener('click', handleClear);
-      bindButtonKey(clearBtn, handleClear);
+
+        const handleClear = () => {
+          Modal.confirm({
+            title: 'Clear All Data?',
+            message: 'This will permanently delete all your interviews, questions, and companies. This cannot be undone.',
+            confirmText: 'Delete Everything',
+            cancelText: 'Cancel',
+            danger: true,
+            onConfirm: async () => {
+              try {
+                await Store.clearAllData();
+                Toast.show('All data cleared.', 'success');
+                setTimeout(() => window.location.reload(), 1000);
+              } catch (err) {
+                Toast.show('Failed to clear data.', 'error');
+              }
+            }
+          });
+        };
+        const clearBtn = el.querySelector('#clear-btn');
+        clearBtn?.addEventListener('click', handleClear);
+        bindButtonKey(clearBtn, handleClear);
+      }
 
     } catch (e) {
       console.error(e);

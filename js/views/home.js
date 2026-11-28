@@ -16,6 +16,15 @@ window.HomeView = (() => {
         Store.getAllInterviews()
       ]);
 
+      const isAdmin = Store.isAdmin();
+      const user = Store.getUser();
+      const initials = user?.initials || (user?.username?.toLowerCase() === 'ppanda' ? 'PP' : user?.username?.toLowerCase() === 'hsgiri' ? 'HG' : 'RO');
+      const roleBadgeHtml = isAdmin
+        ? `<button type="button" id="home-profile-btn" title="Signed in as ${Utils.escapeHtml(user?.username || 'Admin')} (${initials})"
+             style="height:38px;min-width:38px;padding:0 10px;border-radius:11px;border:none;cursor:pointer;font-family:var(--font);font-size:13px;font-weight:700;color:#fff;letter-spacing:0.02em;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 8px var(--c-accent-soft);background:${initials === 'PP' ? 'linear-gradient(135deg,#8B5CF6,#EC4899)' : 'linear-gradient(135deg,#007AFF,#5856D6)'};">${initials}</button>`
+        : `<button type="button" id="home-profile-btn" title="Read-Only mode · Click to sign in as Admin"
+             style="height:38px;padding:0 12px;border-radius:9999px;border:1px solid var(--c-separator-hard);background:var(--c-card);color:var(--c-text-2);font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:var(--shadow-xs);">${Icons.eye(14)}<span>Read-Only</span></button>`;
+
       const upcoming = allRounds.filter(i => Utils.isFuture(i.date))
                                   .sort((a, b) => new Date(a.date) - new Date(b.date))
                                   .slice(0, 3);
@@ -27,9 +36,12 @@ window.HomeView = (() => {
           <div class="home-greeting">${Utils.getGreeting()} 👋</div>
           <div class="home-greeting-sub">Track every round. Never forget a question.</div>
         </div>
-        <button class="home-search-btn" id="home-search-btn" aria-label="Search">
-          ${Icons.search(20)}
-        </button>
+        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+          ${roleBadgeHtml}
+          <button class="home-search-btn" id="home-search-btn" aria-label="Search">
+            ${Icons.search(20)}
+          </button>
+        </div>
       </div>
 
       <!-- Stats Strip -->
@@ -55,14 +67,14 @@ window.HomeView = (() => {
       <div class="home-section" style="padding-bottom: calc(var(--nav-height) + var(--sp-6));">
         <div class="section-header stagger-item">
           <div class="section-title">Companies</div>
-          ${companies.length > 0 ? `
+          ${isAdmin && companies.length > 0 ? `
           <span class="section-action" id="home-add-company">+ New</span>` : ''}
         </div>
         ${companies.length
           ? `<div class="companies-grid home-company-grid" id="home-company-grid">
               ${companies.map((c, i) => renderCompanyCard(c, i)).join('')}
              </div>`
-          : renderEmptyState()
+          : renderEmptyState(isAdmin)
         }
       </div>
     `;
@@ -74,6 +86,7 @@ window.HomeView = (() => {
     });
 
     // Events
+    el.querySelector('#home-profile-btn')?.addEventListener('click', () => Router.push('settings'));
     el.querySelector('#home-search-btn')?.addEventListener('click', Search.open);
     el.querySelector('#home-add-company')?.addEventListener('click', () => Router.push('add'));
     el.querySelector('#home-empty-add')?.addEventListener('click', () => Router.push('add'));
@@ -178,15 +191,16 @@ window.HomeView = (() => {
       </div>`;
   }
 
-  function renderEmptyState() {
+  function renderEmptyState(isAdmin = true) {
     return `
       <div class="empty-state">
         <div class="empty-icon">${Icons.building(40)}</div>
         <div class="empty-title">No companies yet</div>
-        <div class="empty-subtitle">Add your first interview to start tracking.</div>
+        <div class="empty-subtitle">${isAdmin ? 'Add your first interview to start tracking.' : 'No recorded companies yet.'}</div>
+        ${isAdmin ? `
         <button class="btn btn-primary" id="home-empty-add">
           ${Icons.plus(16)} Add First Interview
-        </button>
+        </button>` : ''}
       </div>`;
   }
 

@@ -85,6 +85,7 @@ window.DetailView = (() => {
     const answered  = questions.filter(q => normaliseStatus(q) === 'Answered').length;
     const notAns    = questions.filter(q => normaliseStatus(q) === 'Not Answered').length;
     const notSure   = questions.filter(q => normaliseStatus(q) === 'Not Sure').length;
+    const isAdmin   = Store.isAdmin();
 
     el.innerHTML = `
       <!-- Top Nav -->
@@ -99,8 +100,9 @@ window.DetailView = (() => {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
             Print PDF
           </button>` : ''}
+          ${isAdmin ? `
           <button class="dv-icon-btn" id="dv-edit" title="Edit Interview">${Icons.edit(16)}</button>
-          <button class="dv-icon-btn dv-icon-btn-danger" id="dv-delete" title="Delete Interview">${Icons.trash(16)}</button>
+          <button class="dv-icon-btn dv-icon-btn-danger" id="dv-delete" title="Delete Interview">${Icons.trash(16)}</button>` : ''}
         </div>
       </div>
 
@@ -125,9 +127,10 @@ window.DetailView = (() => {
                 ${Utils.getOutcomeIcon(interview.outcome)}
                 ${interview.outcome || 'Pending'}
               </span>
+              ${isAdmin ? `
               <button class="dv-edit-company-btn" id="dv-edit-company" title="Edit Company Details">
                 ${Icons.edit(13)} Edit Details
-              </button>
+              </button>` : ''}
             </div>
 
             <!-- Meta grid -->
@@ -176,9 +179,10 @@ window.DetailView = (() => {
         <div class="dv-questions-panel">
           <div class="dv-questions-header">
             <div class="dv-questions-title">Questions <span class="dv-q-count">${questions.length}</span></div>
+            ${isAdmin ? `
             <button class="dv-add-q-btn" id="dv-add-q">
               ${Icons.plus(14)} Add Question
-            </button>
+            </button>` : ''}
           </div>
 
           <!-- Topic Filter Bar -->
@@ -202,6 +206,7 @@ window.DetailView = (() => {
 
       </div>
 
+      ${isAdmin ? `
       <!-- Single Question Add / Edit Modal -->
       <div class="dv-modal-overlay hidden" id="dv-modal-overlay">
         <div class="dv-modal" id="dv-modal" role="dialog" aria-modal="true">
@@ -229,7 +234,7 @@ window.DetailView = (() => {
             </div>
           </div>
         </div>
-      </div>
+      </div>` : ''}
     `;
 
     bindEvents(el, id, interview, questions);
@@ -237,15 +242,17 @@ window.DetailView = (() => {
 
   // ── Question Card ─────────────────────────────────────
   function renderQuestionCard(q) {
+    const isAdmin = Store.isAdmin();
     return `
       <div class="sq-card" data-qid="${q.id}">
         <div class="sq-card-main">
           <div class="sq-card-top">
             <div class="sq-question-text">${Utils.escapeHtml(q.question)}</div>
+            ${isAdmin ? `
             <div class="sq-card-actions">
               <button class="sq-edit-btn" title="Edit question" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;border-radius:var(--r-sm);background:var(--c-fill-3);color:var(--c-text-2);cursor:pointer;">${Icons.edit(14)}</button>
               <button class="sq-delete-btn" title="Delete question" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;border-radius:var(--r-sm);background:var(--c-fill-3);color:var(--c-red);cursor:pointer;">${Icons.trash(14)}</button>
-            </div>
+            </div>` : ''}
           </div>
           <div class="sq-badges">
             ${q.topic ? `<span class="sq-topic-badge">${Utils.escapeHtml(q.topic)}</span>` : ''}
@@ -256,12 +263,13 @@ window.DetailView = (() => {
   }
 
   function renderEmptyState() {
+    const isAdmin = Store.isAdmin();
     return `
       <div class="sq-empty-state">
         <div class="sq-empty-icon">${Icons.questionMark ? Icons.questionMark(40) : '?'}</div>
         <div class="sq-empty-title">No questions yet</div>
-        <div class="sq-empty-sub">Add the questions you were asked in this interview.</div>
-        <button class="btn btn-secondary btn-sm sq-empty-btn" id="dv-empty-add-q">Add First Question</button>
+        <div class="sq-empty-sub">${isAdmin ? 'Add the questions you were asked in this interview.' : 'No questions logged for this round.'}</div>
+        ${isAdmin ? `<button class="btn btn-secondary btn-sm sq-empty-btn" id="dv-empty-add-q">Add First Question</button>` : ''}
       </div>`;
   }
 
@@ -277,10 +285,10 @@ window.DetailView = (() => {
     });
 
     // Edit interview (top icon & sidebar edit details button)
-    el.querySelector('#dv-edit').addEventListener('click', () => Router.push(`edit/${id}`));
+    el.querySelector('#dv-edit')?.addEventListener('click', () => Router.push(`edit/${id}`));
     el.querySelector('#dv-edit-company')?.addEventListener('click', () => Router.push(`edit/${id}`));
 
-    el.querySelector('#dv-delete').addEventListener('click', () => {
+    el.querySelector('#dv-delete')?.addEventListener('click', () => {
       Modal.confirm({
         title: 'Delete Interview Round?',
         message: `Permanently delete the ${interview.company} — ${interview.round || 'this round'} and all ${questions.length} question${questions.length !== 1 ? 's' : ''}?`,
@@ -406,8 +414,9 @@ window.DetailView = (() => {
   }
 
   function bindModal(el, id) {
+    if (!el.querySelector('#dv-modal-overlay')) return;
     // Close
-    el.querySelector('#dvm-cancel').addEventListener('click', () => closeQuestionModal(el));
+    el.querySelector('#dvm-cancel')?.addEventListener('click', () => closeQuestionModal(el));
     el.querySelector('#dv-modal-close').addEventListener('click', () => closeQuestionModal(el));
     el.querySelector('#dv-modal-overlay').addEventListener('click', (e) => {
       if (e.target === el.querySelector('#dv-modal-overlay')) closeQuestionModal(el);

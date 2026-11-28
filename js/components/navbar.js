@@ -15,7 +15,10 @@ window.NavBar = (() => {
     const nav = document.getElementById('bottom-nav');
     if (!nav) return;
 
-    nav.innerHTML = TABS.map(tab => {
+    const canWrite = window.Store ? Store.isAdmin() : false;
+    const visibleTabs = canWrite ? TABS : TABS.filter(t => !t.isAdd);
+
+    nav.innerHTML = visibleTabs.map(tab => {
       const isActive = tab.id === activeTab && !tab.isAdd;
       return `
         <button

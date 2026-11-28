@@ -66,6 +66,7 @@ window.CompanyDetailView = (() => {
     const latest   = rounds[0];
 
     const overallStatus = compObj.status;
+    const isAdmin = Store.isAdmin();
 
     el.innerHTML = `
       <!-- Top Nav -->
@@ -73,11 +74,12 @@ window.CompanyDetailView = (() => {
         <button class="dv-back-btn" id="cd-back">
           ${Icons.chevronLeft(18)} <span>Home</span>
         </button>
+        ${isAdmin ? `
         <div class="dv-topbar-actions">
           <button class="dv-icon-btn dv-icon-btn-danger" id="cd-delete-company" title="Delete Company">
             ${Icons.trash(16)}
           </button>
-        </div>
+        </div>` : ''}
       </div>
 
       <!-- Main Compact Centered Container (Max 960px) -->
@@ -90,9 +92,10 @@ window.CompanyDetailView = (() => {
             <div class="cd-header-main">
               <div class="cd-header-title-row">
                 <h1 class="cd-company-title">${Utils.escapeHtml(compObj.name)}</h1>
+                ${isAdmin ? `
                 <button class="dv-icon-btn" id="cd-edit-company" title="Edit Company Details" style="margin-left:8px; width:28px; height:28px; opacity:0.7">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                </button>
+                </button>` : ''}
                 <span class="dv-outcome-badge outcome-${overallStatus.toLowerCase().replace(' ', '-')}">
                   ${Utils.getOutcomeIcon(overallStatus)} ${overallStatus}
                 </span>
@@ -118,7 +121,7 @@ window.CompanyDetailView = (() => {
         <div class="cd-history-section">
           <div class="cd-section-header">
             <div class="cd-section-title">Interview History</div>
-            <div class="cd-section-sub">Click any round to view questions & detailed notes</div>
+            <div class="cd-section-sub">Click any round to view questions &amp; detailed notes</div>
           </div>
 
           <div class="cd-rounds-stack" id="cd-rounds-stack">
@@ -128,9 +131,10 @@ window.CompanyDetailView = (() => {
 
         <!-- 3. BOTTOM ACTION BUTTONS -->
         <div class="cd-bottom-actions">
+          ${isAdmin ? `
           <button class="btn btn-primary" id="cd-add-round">
             ${Icons.plus(16)} Add New Round
-          </button>
+          </button>` : ''}
 
           <button class="btn btn-secondary" id="cd-see-all-qs">
             ${Icons.questionMark(16)} See All Questions (${totalQs})
