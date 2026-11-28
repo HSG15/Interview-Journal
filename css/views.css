@@ -22,12 +22,14 @@
   margin-right: auto;
 }
 
-@media (min-width: 640px) {
-  .stats-grid {
-    grid-template-columns: repeat(4, 1fr) !important;
-    gap: 20px;
-  }
+.stats-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 22px !important;
+  margin-bottom: var(--sp-6) !important;
+}
 
+@media (min-width: 640px) {
   .companies-grid {
     grid-template-columns: repeat(4, 1fr) !important;
     gap: 22px !important;
