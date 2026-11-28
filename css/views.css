@@ -25,6 +25,13 @@
   width: 100%;
 }
 
+@media (max-width: 760px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+}
+
 @media (min-width: 640px) {
   .companies-grid {
     grid-template-columns: repeat(4, 1fr) !important;
