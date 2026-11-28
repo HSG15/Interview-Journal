@@ -1,206 +1,266 @@
 /* ===================================================
    INTERVIEW JOURNAL — Settings View
+   Redesigned: Compact SaaS Layout (Linear / Raycast / Apple)
    =================================================== */
 
 window.SettingsView = (() => {
 
+  function formatThemeBadge(theme) {
+    if (theme === 'dark') return 'Dark Mode';
+    if (theme === 'light') return 'Light Mode';
+    return 'System Auto';
+  }
+
   async function render({ el }) {
-    el.innerHTML = `<div style="height:100dvh; display:flex; align-items:center; justify-content:center; color:var(--c-text-3); font-size:var(--fs-subhead);">Loading settings...</div>`;
+    el.innerHTML = `
+      <div style="height:100dvh; display:flex; align-items:center; justify-content:center; color:var(--c-text-3); font-size:var(--fs-subhead);">
+        Loading settings...
+      </div>`;
 
     try {
       const settings = Store.getSettings();
       const stats = await Store.getStats();
       const user = Store.getUser();
-      const username = user?.user_metadata?.username || user?.email?.split('@')[0] || 'User';
+
+      const username = user?.user_metadata?.username || user?.username || user?.email?.split('@')[0] || 'Guest';
       const email = user?.email || '';
+      const isGuest = user?.id === 'public-community' || username.toLowerCase() === 'guest';
+      const workspaceBadge = isGuest ? 'Public Workspace' : 'Personal Account';
+      const accountSubtitle = email || (isGuest
+        ? 'Community interview tracker · Changes sync automatically'
+        : 'Signed in · Cloud & local synced');
 
       el.innerHTML = `
-      <div style="padding-bottom:var(--sp-8)">
-        <!-- Header -->
-        <div class="settings-header">
-          <h1 class="settings-page-title">Settings</h1>
-        </div>
-
-        <!-- Account -->
-        <div class="settings-section">
-          <div class="settings-section-label">Account</div>
-          <div class="settings-group">
-            <div class="settings-item" style="cursor:default">
-              <div class="settings-item-icon" style="background:var(--c-accent-soft);color:var(--c-accent);font-size:18px;font-weight:700;">
-                ${username.charAt(0).toUpperCase()}
-              </div>
-              <div class="settings-item-text">
-                <div class="settings-item-title">${username}</div>
-                <div class="settings-item-desc">${email}</div>
+        <div class="settings-view">
+          <!-- 1. Sticky Compact Header -->
+          <header class="st-header">
+            <div class="st-header-inner">
+              <h1 class="st-header-title">Settings</h1>
+              <div class="st-sync-pill" title="Connected to Supabase cloud + local IndexedDB cache">
+                <span class="st-sync-dot"></span>
+                <span>Cloud &amp; Local Synced</span>
               </div>
             </div>
-            <div class="settings-item" id="logout-btn">
-              <div class="settings-item-icon" style="background:var(--c-red-soft);color:var(--c-red)">${Icons.xMark(18)}</div>
-              <div class="settings-item-text">
-                <div class="settings-item-title" style="color:var(--c-red)">Sign Out</div>
-                <div class="settings-item-desc">Log out of your account</div>
+          </header>
+
+          <div class="st-container">
+
+            <!-- 2. Account Card -->
+            <section class="st-card" aria-label="Account">
+              <div class="st-account-row">
+                <div class="st-avatar">${Utils.escapeHtml(username.charAt(0).toUpperCase())}</div>
+                <div class="st-account-info">
+                  <div class="st-account-name-row">
+                    <span class="st-account-name">${Utils.escapeHtml(username)}</span>
+                    <span class="st-account-badge">${workspaceBadge}</span>
+                  </div>
+                  <div class="st-account-sub">${Utils.escapeHtml(accountSubtitle)}</div>
+                </div>
+                <button type="button" class="st-btn-signout" id="logout-btn">
+                  ${Icons.logOut(14)}
+                  <span>Sign Out</span>
+                </button>
               </div>
-            </div>
-          </div>
-        </div>
+            </section>
 
-        <!-- Appearance -->
-        <div class="settings-section">
-          <div class="settings-section-label">Appearance</div>
-          <div class="settings-group">
-            <div style="padding:var(--sp-4);border-bottom:1px solid var(--c-separator)">
-              <div style="font-size:var(--fs-footnote);font-weight:var(--fw-semibold);color:var(--c-text-3);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:var(--sp-3)">Theme</div>
-              <div class="theme-selector">
-                ${themeOption('system', 'System',  settings.theme)}
-                ${themeOption('light',  'Light',   settings.theme)}
-                ${themeOption('dark',   'Dark',    settings.theme)}
+            <!-- 3. Workspace Summary (Compact 3-Column Bento Strip) -->
+            <section class="st-stats-grid" aria-label="Workspace summary">
+              ${statTile('Companies', stats.totalCompanies, Icons.building(17), 'var(--c-green)', 'var(--c-green-soft)')}
+              ${statTile('Interview Rounds', stats.totalInterviews, Icons.briefcase(17), 'var(--c-accent)', 'var(--c-accent-soft)')}
+              ${statTile('Questions Logged', stats.totalQuestions, Icons.questionMark(17), 'var(--c-purple)', 'var(--c-purple-soft)')}
+            </section>
+
+            <!-- 4. Appearance / Theme Card -->
+            <section class="st-card" aria-label="Appearance">
+              <div class="st-card-header">
+                <span class="st-card-title">${Icons.sun(13)} Appearance</span>
+                <span class="st-mode-badge" id="st-active-theme-badge">${formatThemeBadge(settings.theme)}</span>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Data -->
-        <div class="settings-section">
-          <div class="settings-section-label">Data</div>
-          <div class="settings-group">
-            <div class="settings-item" id="export-btn">
-              <div class="settings-item-icon" style="background:var(--c-green-soft);color:var(--c-green)">${Icons.download(18)}</div>
-              <div class="settings-item-text">
-                <div class="settings-item-title">Export Data</div>
-                <div class="settings-item-desc">Download all interviews as JSON</div>
+              <div class="st-theme-grid" role="radiogroup" aria-label="Theme">
+                ${themeCard('system', 'System', 'Match OS setting', settings.theme)}
+                ${themeCard('light',  'Light',  'Crisp daylight',   settings.theme)}
+                ${themeCard('dark',   'Dark',   'Low-light focus',  settings.theme)}
               </div>
-              <span class="settings-chevron">${Icons.chevronRight(16)}</span>
-            </div>
-            <div class="settings-item" id="import-btn">
-              <div class="settings-item-icon" style="background:var(--c-accent-soft);color:var(--c-accent)">${Icons.upload(18)}</div>
-              <div class="settings-item-text">
-                <div class="settings-item-title">Import Data</div>
-                <div class="settings-item-desc">Restore from a JSON backup</div>
+            </section>
+
+            <!-- 5. Data & Backup -->
+            <section class="st-card st-card-flush" aria-label="Data and backup">
+              <div class="st-card-band-header">
+                <span class="st-card-title">${Icons.layers(13)} Data &amp; Backup</span>
               </div>
-              <span class="settings-chevron">${Icons.chevronRight(16)}</span>
-            </div>
-          </div>
-        </div>
 
-        <!-- Stats summary -->
-        <div class="settings-section">
-          <div class="settings-section-label">Summary</div>
-          <div class="settings-group">
-            ${summaryRow('Total Interviews', stats.totalInterviews, Icons.briefcase(18), 'var(--c-accent)', 'var(--c-accent-soft)')}
-            ${summaryRow('Total Questions',  stats.totalQuestions,  Icons.questionMark(18), 'var(--c-purple)', 'var(--c-purple-soft)')}
-            ${summaryRow('Companies',        stats.totalCompanies,  Icons.building(18), 'var(--c-green)', 'var(--c-green-soft)')}
-          </div>
-        </div>
-
-        <!-- About -->
-        <div class="settings-section">
-          <div class="settings-section-label">About</div>
-          <div class="about-card">
-            <div class="about-icon">📓</div>
-            <div class="about-name">Interview Journal</div>
-            <div class="about-tagline">Never forget an interview again.</div>
-            <div class="about-version">Version 1.0.0 · Data stored locally</div>
-          </div>
-        </div>
-
-        <!-- Danger Zone -->
-        <div class="settings-section">
-          <div class="settings-section-label">Danger Zone</div>
-          <div class="settings-group">
-            <div class="settings-item" id="clear-btn" style="color:var(--c-red)">
-              <div class="settings-item-icon" style="background:var(--c-red-soft);color:var(--c-red)">${Icons.trash(18)}</div>
-              <div class="settings-item-text">
-                <div class="settings-item-title" style="color:var(--c-red)">Clear All Data</div>
-                <div class="settings-item-desc">Permanently delete everything</div>
+              <div class="st-action-row" id="export-btn" role="button" tabindex="0">
+                <div class="st-action-left">
+                  <div class="st-action-icon" style="background:var(--c-green-soft);color:var(--c-green)">
+                    ${Icons.download(17)}
+                  </div>
+                  <div class="st-action-text">
+                    <div class="st-action-title">Export Backup</div>
+                    <div class="st-action-desc">Download all companies, rounds &amp; questions as JSON</div>
+                  </div>
+                </div>
+                <span class="st-action-pill">${Icons.download(13)} Export JSON</span>
               </div>
-            </div>
+
+              <div class="st-action-row" id="import-btn" role="button" tabindex="0">
+                <div class="st-action-left">
+                  <div class="st-action-icon" style="background:var(--c-accent-soft);color:var(--c-accent)">
+                    ${Icons.upload(17)}
+                  </div>
+                  <div class="st-action-text">
+                    <div class="st-action-title">Import Backup</div>
+                    <div class="st-action-desc">Restore interviews and questions from a JSON backup file</div>
+                  </div>
+                </div>
+                <span class="st-action-pill">${Icons.upload(13)} Choose File</span>
+              </div>
+            </section>
+
+            <!-- 6. Danger Zone -->
+            <section class="st-card st-card-flush st-card-danger" aria-label="Danger zone">
+              <div class="st-card-band-header">
+                <span class="st-card-title st-card-title-danger">${Icons.trash(13)} Danger Zone</span>
+              </div>
+
+              <div class="st-action-row st-action-row-danger" id="clear-btn" role="button" tabindex="0">
+                <div class="st-action-left">
+                  <div class="st-action-icon" style="background:var(--c-red-soft);color:var(--c-red)">
+                    ${Icons.trash(17)}
+                  </div>
+                  <div class="st-action-text">
+                    <div class="st-action-title" style="color:var(--c-red)">Clear All Data</div>
+                    <div class="st-action-desc">Permanently delete all local interviews, rounds &amp; questions</div>
+                  </div>
+                </div>
+                <span class="st-action-pill st-action-pill-danger">Clear Data</span>
+              </div>
+            </section>
+
+            <!-- 7. Compact About Footer -->
+            <footer class="st-about-bar">
+              <div class="st-about-brand">
+                <div class="st-about-logo">${Icons.journal(15)}</div>
+                <div>
+                  <span class="st-about-title">Interview Journal</span>
+                  <span class="st-about-sep">&middot;</span>
+                  <span class="st-about-sub">Never forget an interview again.</span>
+                </div>
+              </div>
+              <span class="st-about-meta">v1.0.0 · Cloud &amp; Local</span>
+            </footer>
+
           </div>
+
+          <!-- Hidden file input for import -->
+          <input type="file" id="import-file-input" accept=".json" style="display:none" />
         </div>
+      `;
 
-        <!-- Hidden file input for import -->
-        <input type="file" id="import-file-input" accept=".json" style="display:none" />
-      </div>
-    `;
-
-    // Theme selection
-    el.querySelectorAll('.theme-option').forEach(option => {
-      option.addEventListener('click', () => {
-        const theme = option.dataset.theme;
-        Store.saveSettings({ theme });
-        applyTheme(theme);
-        el.querySelectorAll('.theme-option').forEach(o => o.classList.remove('active'));
-        option.classList.add('active');
-        Toast.show('Theme updated', 'success');
+      // ── Theme selection ──
+      const themeBadge = el.querySelector('#st-active-theme-badge');
+      el.querySelectorAll('.theme-option').forEach(option => {
+        const selectTheme = () => {
+          const theme = option.dataset.theme;
+          Store.saveSettings({ theme });
+          applyTheme(theme);
+          el.querySelectorAll('.theme-option').forEach(o => {
+            o.classList.remove('active');
+            o.setAttribute('aria-checked', 'false');
+          });
+          option.classList.add('active');
+          option.setAttribute('aria-checked', 'true');
+          if (themeBadge) themeBadge.textContent = formatThemeBadge(theme);
+          Toast.show('Theme updated', 'success');
+        };
+        option.addEventListener('click', selectTheme);
       });
-    });
 
-    // Logout
-    el.querySelector('#logout-btn').addEventListener('click', () => {
-      Modal.confirm({
-        title: 'Sign Out?',
-        message: 'You will be returned to the login screen.',
-        confirmText: 'Sign Out',
-        cancelText: 'Cancel',
-        danger: false,
-        onConfirm: async () => {
-          try {
-            await Store.logout();
-            Router.replace('auth');
-          } catch (err) {
-            Toast.show('Sign out failed: ' + err.message, 'error');
+      // ── Keyboard helper for role="button" rows ──
+      function bindButtonKey(element, handler) {
+        element.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handler();
           }
-        }
-      });
-    });
-
-    // Export
-    el.querySelector('#export-btn').addEventListener('click', async () => {
-      try {
-        await Store.exportData();
-        Toast.show('Data exported successfully!', 'success');
-      } catch (err) {
-        Toast.show('Export failed: ' + err.message, 'error');
+        });
       }
-    });
 
-    // Import
-    const fileInput = el.querySelector('#import-file-input');
-    el.querySelector('#import-btn').addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (event) => {
+      // ── Logout ──
+      el.querySelector('#logout-btn').addEventListener('click', () => {
+        Modal.confirm({
+          title: 'Sign Out?',
+          message: 'You will be returned to the login screen.',
+          confirmText: 'Sign Out',
+          cancelText: 'Cancel',
+          danger: false,
+          onConfirm: async () => {
+            try {
+              await Store.logout();
+              Router.replace('auth');
+            } catch (err) {
+              Toast.show('Sign out failed: ' + err.message, 'error');
+            }
+          }
+        });
+      });
+
+      // ── Export ──
+      const handleExport = async () => {
         try {
-          await Store.importData(event.target.result);
-          Toast.show('Data imported! Syncing to cloud...', 'success');
-          setTimeout(() => window.location.reload(), 1500);
+          await Store.exportData();
+          Toast.show('Data exported successfully!', 'success');
         } catch (err) {
-          Toast.show('Import failed: ' + err.message, 'error');
+          Toast.show('Export failed: ' + err.message, 'error');
         }
       };
-      reader.readAsText(file);
-    });
+      const exportBtn = el.querySelector('#export-btn');
+      exportBtn.addEventListener('click', handleExport);
+      bindButtonKey(exportBtn, handleExport);
 
-    // Clear all
-    el.querySelector('#clear-btn').addEventListener('click', () => {
-      Modal.confirm({
-        title: 'Clear All Data?',
-        message: 'This will permanently delete all your interviews, questions, and companies. This cannot be undone.',
-        confirmText: 'Delete Everything',
-        cancelText: 'Cancel',
-        danger: true,
-        onConfirm: async () => {
+      // ── Import ──
+      const fileInput = el.querySelector('#import-file-input');
+      const importBtn = el.querySelector('#import-btn');
+      importBtn.addEventListener('click', () => fileInput.click());
+      bindButtonKey(importBtn, () => fileInput.click());
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (event) => {
           try {
-            await Store.clearAllData();
-            Toast.show('All data cleared.', 'success');
-            setTimeout(() => window.location.reload(), 1000);
+            await Store.importData(event.target.result);
+            Toast.show('Data imported! Syncing to cloud...', 'success');
+            setTimeout(() => window.location.reload(), 1500);
           } catch (err) {
-            Toast.show('Failed to clear data.', 'error');
+            Toast.show('Import failed: ' + err.message, 'error');
           }
-        }
+        };
+        reader.readAsText(file);
       });
-    });
+
+      // ── Clear all ──
+      const handleClear = () => {
+        Modal.confirm({
+          title: 'Clear All Data?',
+          message: 'This will permanently delete all your interviews, questions, and companies. This cannot be undone.',
+          confirmText: 'Delete Everything',
+          cancelText: 'Cancel',
+          danger: true,
+          onConfirm: async () => {
+            try {
+              await Store.clearAllData();
+              Toast.show('All data cleared.', 'success');
+              setTimeout(() => window.location.reload(), 1000);
+            } catch (err) {
+              Toast.show('Failed to clear data.', 'error');
+            }
+          }
+        });
+      };
+      const clearBtn = el.querySelector('#clear-btn');
+      clearBtn.addEventListener('click', handleClear);
+      bindButtonKey(clearBtn, handleClear);
 
     } catch (e) {
       console.error(e);
@@ -208,38 +268,65 @@ window.SettingsView = (() => {
     }
   }
 
-  function themeOption(value, label, current) {
-    const isActive = current === value;
+  function statTile(label, value, icon, color, bg) {
     return `
-      <div class="theme-option ${isActive ? 'active' : ''}" data-theme="${value}">
-        <div class="theme-preview">
-          ${themePreviewContent(value)}
+      <div class="st-stat-tile">
+        <div class="st-stat-meta">
+          <div class="st-stat-value">${value}</div>
+          <div class="st-stat-label">${label}</div>
         </div>
-        <div class="theme-label">${label}</div>
+        <div class="st-stat-icon" style="background:${bg};color:${color}">${icon}</div>
       </div>
     `;
   }
 
-  function themePreviewContent(theme) {
-    const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    const bg   = isDark ? '#1C1C1E' : '#FFFFFF';
-    const bg2  = isDark ? '#2C2C2E' : '#F2F2F7';
-    const line = isDark ? '#3A3A3C' : '#E5E5EA';
+  function themeCard(value, label, hint, current) {
+    const isActive = (current || 'system') === value;
     return `
-      <div style="background:${bg};flex:1;display:flex;flex-direction:column;gap:2px;padding:4px">
-        <div style="height:4px;background:${line};border-radius:2px;width:70%"></div>
-        <div style="height:4px;background:${line};border-radius:2px;width:50%"></div>
-        <div style="height:8px;background:${bg2};border-radius:2px;margin-top:2px"></div>
-      </div>
+      <button type="button" class="theme-option st-theme-card ${isActive ? 'active' : ''}"
+        data-theme="${value}" role="radio" aria-checked="${isActive}">
+        <div class="st-theme-wireframe">
+          ${themeWireframe(value)}
+        </div>
+        <div class="st-theme-footer">
+          <div class="st-theme-text">
+            <span class="st-theme-name">${label}</span>
+            <span class="st-theme-hint">${hint}</span>
+          </div>
+          <span class="st-theme-check">${Icons.check(11)}</span>
+        </div>
+      </button>
     `;
   }
 
-  function summaryRow(label, value, icon, color, bg) {
+  function themeWireframe(theme) {
+    if (theme === 'system') {
+      return `
+        <div class="st-wf-pane st-wf-light">
+          <div class="st-wf-bar"></div>
+          <div class="st-wf-block">
+            <div class="st-wf-line"></div>
+            <div class="st-wf-dot"></div>
+          </div>
+        </div>
+        <div class="st-wf-split-divider"></div>
+        <div class="st-wf-pane st-wf-dark">
+          <div class="st-wf-bar"></div>
+          <div class="st-wf-block">
+            <div class="st-wf-line"></div>
+            <div class="st-wf-dot"></div>
+          </div>
+        </div>
+      `;
+    }
+    const modeClass = theme === 'dark' ? 'st-wf-dark' : 'st-wf-light';
     return `
-      <div class="settings-item" style="cursor:default">
-        <div class="settings-item-icon" style="background:${bg};color:${color}">${icon}</div>
-        <div class="settings-item-title">${label}</div>
-        <span style="font-size:var(--fs-title3);font-weight:var(--fw-bold);color:${color}">${value}</span>
+      <div class="st-wf-pane ${modeClass}">
+        <div class="st-wf-bar"></div>
+        <div class="st-wf-block">
+          <div class="st-wf-line"></div>
+          <div class="st-wf-dot"></div>
+        </div>
       </div>
     `;
   }
