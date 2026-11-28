@@ -27,6 +27,11 @@ window.Icons = (() => {
   const share       = (size=20) => svg('<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>', size);
   const download    = (size=20) => svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>', size);
   const upload      = (size=20) => svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>', size);
+  const arrowUp     = (size=16) => svg('<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>', size);
+  const arrowDown   = (size=16) => svg('<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>', size);
+  const clipboard   = (size=16) => svg('<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>', size);
+  const sliders     = (size=16) => svg('<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>', size);
+  const check       = (size=16) => svg('<polyline points="20 6 9 17 4 12"/>', size);
 
   // Status icons
   const checkCircle = (color='var(--c-green)') => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
@@ -60,6 +65,7 @@ window.Icons = (() => {
   return {
     home, calendar, plus, building, settingsIcon, messageCircle,
     search, edit, trash, chevronLeft, chevronRight, chevronDown, xMark, share, download, upload,
+    arrowUp, arrowDown, clipboard, sliders, check,
     checkCircle, xCircle, clock,
     statusTick, statusClock, statusCross,
     briefcase, questionMark, bookOpen, star, mapPin, person, video, phone, tag, info,
