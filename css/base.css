@@ -291,7 +291,8 @@ a {
 /* ── Print / PDF Export Styles ── */
 @media print {
   /* Hide all UI elements */
-  #bottom-nav, .cq-filter-bar, .nav-bar, .header, #btn-export-pdf {
+  #bottom-nav, .cq-filter-bar, .nav-bar, .header, #btn-export-pdf,
+  .qt-header, .qt-toolbar, .qt-expand-btn, .qt-copy-btn {
     display: none !important;
   }
   
@@ -301,13 +302,18 @@ a {
     overflow: visible !important;
     background: white !important;
   }
-  #view-container {
+  #view-container, .view {
     overflow: visible !important;
     position: static !important;
+    padding-bottom: 0 !important;
+  }
+  .qt-container {
+    max-width: 100% !important;
+    padding: 0 !important;
   }
   
   /* Format questions for print */
-  .cq-q-card {
+  .cq-q-card, .qt-card {
     page-break-inside: avoid;
     border: 1px solid #ddd !important;
     background: white !important;
@@ -316,9 +322,16 @@ a {
     margin-bottom: 12px;
   }
   
-  .cq-q-text { color: black !important; }
+  .cq-q-text, .qt-q-text, .qt-q-heading { color: black !important; }
+  .qt-q-text.clamped {
+    display: block !important;
+    -webkit-line-clamp: unset !important;
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  .qt-q-text.clamped::after { display: none !important; }
   .cq-q-notes { color: #444 !important; }
-  .sq-status-badge, .sq-topic-badge, .cq-round-badge {
+  .sq-status-badge, .sq-topic-badge, .cq-round-badge, .qt-topic-tag, .qt-source-pill, .qt-num {
     border: 1px solid #ccc !important;
     color: black !important;
     background: transparent !important;
