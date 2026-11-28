@@ -101,9 +101,15 @@ window.HomeView = (() => {
   function statCard(label, value, icon, color, bg) {
     return `
       <div class="stat-card pressable">
-        <div class="stat-card-icon" style="background:${bg};color:${color}">${icon}</div>
-        <div class="stat-card-value">${value}</div>
-        <div class="stat-card-label">${label}</div>
+        <div class="hc-row1 stat-row1">
+          <div class="stat-card-icon" style="background:${bg};color:${color}">${icon}</div>
+          <div class="hc-name-block">
+            <div class="stat-card-value">${value}</div>
+          </div>
+        </div>
+        <div class="hc-meta-row stat-meta-row">
+          <span class="hc-meta-chip stat-card-label-chip">${label}</span>
+        </div>
       </div>`;
   }
 

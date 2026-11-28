@@ -7,7 +7,6 @@
    ══════════════════════════════════════════════════ */
 .home-header,
 .home-section,
-.companies-grid,
 .company-detail-hero,
 .detail-hero,
 .detail-score-row,
@@ -23,6 +22,7 @@
   grid-template-columns: repeat(4, 1fr) !important;
   gap: 22px !important;
   margin-bottom: var(--sp-6) !important;
+  width: 100%;
 }
 
 @media (min-width: 640px) {
@@ -32,13 +32,13 @@
   }
 }
 
-@media (max-width: 1300px) {
+@media (max-width: 1120px) {
   .companies-grid {
     grid-template-columns: repeat(3, 1fr) !important;
   }
 }
 
-@media (max-width: 920px) {
+@media (max-width: 880px) {
   .companies-grid {
     grid-template-columns: repeat(2, 1fr) !important;
   }
