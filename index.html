@@ -12,14 +12,17 @@
   <meta name="description" content="Interview Journal is your personal interview diary. Log every question, track every round, and review your journey beautifully." />
 
   <!-- Design System -->
-  <link rel="stylesheet" href="css/variables.css?v=22" />
-  <link rel="stylesheet" href="css/base.css?v=22" />
-  <link rel="stylesheet" href="css/animations.css?v=22" />
-  <link rel="stylesheet" href="css/components.css?v=22" />
-  <link rel="stylesheet" href="css/views.css?v=22" />
+  <link rel="stylesheet" href="css/variables.css?v=30" />
+  <link rel="stylesheet" href="css/base.css?v=30" />
+  <link rel="stylesheet" href="css/animations.css?v=30" />
+  <link rel="stylesheet" href="css/components.css?v=30" />
+  <link rel="stylesheet" href="css/views.css?v=30" />
 
   <!-- Favicon (inline SVG) -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📓</text></svg>" />
+
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     /* Critical inline overrides */
@@ -72,6 +75,135 @@
       -ms-overflow-style: none;
     }
     *::-webkit-scrollbar { display: none; }
+
+    /* ── WIDE LAYOUT & 4-COLUMN COMPANIES GRID ── */
+    .home-header,
+    .home-section,
+    .companies-grid,
+    .company-detail-hero,
+    .detail-hero,
+    .detail-score-row,
+    .add-header,
+    .add-form,
+    .settings-header,
+    .settings-section,
+    .nav-header {
+      max-width: 1680px !important;
+      width: 95% !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      padding-left: 20px !important;
+      padding-right: 20px !important;
+    }
+
+    .companies-grid {
+      display: grid !important;
+      grid-template-columns: repeat(4, 1fr) !important;
+      gap: 22px !important;
+    }
+
+    @media (max-width: 1300px) {
+      .companies-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+      }
+    }
+
+    @media (max-width: 920px) {
+      .companies-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .companies-grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+
+    /* ── LARGER EXPANDED COMPANY CARDS ── */
+    .hc-card {
+      padding: 24px 26px !important;
+      border-radius: 20px !important;
+      min-height: 140px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 16px !important;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25) !important;
+    }
+
+    .hc-row1 {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 14px !important;
+    }
+
+    .hc-avatar-uniform {
+      width: 50px !important;
+      height: 50px !important;
+      border-radius: 14px !important;
+      font-size: 17px !important;
+      flex-shrink: 0 !important;
+    }
+
+    .hc-name-block {
+      flex: 1 !important;
+      min-width: 0 !important;
+    }
+
+    .hc-company-name {
+      font-size: 19px !important;
+      font-weight: 700 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+
+    /* ── VIBRANT GLOWING STATUS BADGES ── */
+    .hc-status-badge {
+      display: inline-flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 7px !important;
+      padding: 6px 14px !important;
+      border-radius: 9999px !important;
+      font-size: 13.5px !important;
+      font-weight: 700 !important;
+      letter-spacing: -0.01em !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+      line-height: 1 !important;
+    }
+
+    .hc-status-badge svg {
+      width: 15px !important;
+      height: 15px !important;
+      flex-shrink: 0 !important;
+      display: block !important;
+    }
+
+    .hc-status-badge.status-hold {
+      background: rgba(10, 132, 255, 0.28) !important;
+      color: #2997FF !important;
+      border: 1.5px solid rgba(41, 151, 255, 0.65) !important;
+      box-shadow: 0 0 16px rgba(41, 151, 255, 0.28) !important;
+    }
+
+    .hc-status-badge.status-selected {
+      background: rgba(48, 209, 88, 0.28) !important;
+      color: #30D158 !important;
+      border: 1.5px solid rgba(48, 209, 88, 0.65) !important;
+      box-shadow: 0 0 16px rgba(48, 209, 88, 0.28) !important;
+    }
+
+    .hc-status-badge.status-rejected {
+      background: rgba(255, 69, 58, 0.28) !important;
+      color: #FF453A !important;
+      border: 1.5px solid rgba(255, 69, 58, 0.65) !important;
+      box-shadow: 0 0 16px rgba(255, 69, 58, 0.28) !important;
+    }
   </style>
 </head>
 <body>
@@ -93,6 +225,7 @@
   </div>
 
   <!-- ── Data Store ── -->
+  <script type="module" src="/js/supabaseClient.js"></script>
   <script type="module" src="/js/views/auth.js"></script>
   <script type="module" src="/js/migration.js"></script>
   

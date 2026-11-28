@@ -6,18 +6,8 @@
 
 window.CompaniesView = (() => {
 
-  const STATUS_DOT = {
-    'Passed':      { icon: '✓', bg: '#34C759' },
-    'Rejected':    { icon: '✕', bg: '#FF3B30' },
-    'In Progress': { icon: '⏳', bg: '#FF9F0A' },
-    'Pending':     { icon: '⏳', bg: '#FF9F0A' },
-    'Upcoming':    { icon: '📅', bg: '#007AFF' },
-    'Ghosted':     { icon: '👻', bg: '#8E8E93' },
-    'On Hold':     { icon: '⏸️', bg: '#8E8E93' },
-  };
-
-  function getStatusDot(outcome) {
-    return STATUS_DOT[outcome] || STATUS_DOT['In Progress'];
+  function getCompanyStatusBadge(outcome) {
+    return Utils.getCompanyStatusBadge(outcome);
   }
 
   async function render({ el }) {
@@ -40,12 +30,9 @@ window.CompaniesView = (() => {
         <!-- Filter bar -->
         <div class="filter-bar" id="companies-filter" style="margin-bottom:var(--sp-4);padding:0 var(--page-padding);display:flex;gap:8px;overflow-x:auto">
           <div class="filter-chip active" data-filter="ALL">All (${companies.length})</div>
-          <div class="filter-chip" data-filter="Passed">✓ Passed</div>
-          <div class="filter-chip" data-filter="Rejected">✕ Rejected</div>
-          <div class="filter-chip" data-filter="In Progress">⏳ In Progress</div>
-          <div class="filter-chip" data-filter="Upcoming">📅 Upcoming</div>
-          <div class="filter-chip" data-filter="Ghosted">👻 Ghosted</div>
-          <div class="filter-chip" data-filter="On Hold">⏸️ On Hold</div>
+          <div class="filter-chip" data-filter="Selected">${Icons.statusTick(14)} Selected</div>
+          <div class="filter-chip" data-filter="Rejected">${Icons.statusCross(14)} Rejected</div>
+          <div class="filter-chip" data-filter="On Hold">${Icons.statusClock(14)} On Hold</div>
         </div>
 
         <!-- Companies Count Bar -->
@@ -55,7 +42,7 @@ window.CompaniesView = (() => {
 
         <!-- Grid -->
         ${companies.length ? `
-          <div class="companies-grid home-company-grid" id="companies-grid" style="padding:0 var(--page-padding);display:grid;grid-template-columns:repeat(auto-fill, minmax(340px, 1fr));gap:14px">
+          <div class="companies-grid home-company-grid" id="companies-grid" style="padding:0 var(--page-padding);">
             ${companies.map((c, idx) => renderCompanyCard(c, idx)).join('')}
           </div>
         ` : `
@@ -95,25 +82,27 @@ window.CompaniesView = (() => {
 
   function renderCompanyCard(company, idx) {
     const initials = Utils.getCompanyInitials(company.name);
-    const dot      = getStatusDot(company.overallStatus);
+    const badge    = getCompanyStatusBadge(company.overallStatus);
     const location = company.latestLocation ? Utils.escapeHtml(company.latestLocation) : '';
     const lastDate = company.latestDate ? Utils.formatDate(company.latestDate) : '';
 
     return `
       <div class="hc-card stagger-item pressable"
            data-company="${Utils.escapeHtml(company.name)}"
-           data-status="${Utils.escapeHtml(company.overallStatus)}"
+           data-status="${badge.label}"
+           data-raw-status="${Utils.escapeHtml(company.overallStatus || badge.label)}"
            style="animation-delay:${40 + idx * 30}ms">
 
-        <!-- Row 1: Avatar + Name + Status dot -->
+        <!-- Row 1: Avatar + Name + Status badge -->
         <div class="hc-row1">
           <div class="hc-avatar-uniform">${initials}</div>
           <div class="hc-name-block">
             <div class="hc-company-name">${Utils.escapeHtml(company.name)}</div>
             ${location ? `<div class="hc-location">${location}</div>` : ''}
           </div>
-          <div class="hc-status-dot" style="background:${dot.bg}" title="${company.overallStatus}">
-            <span>${dot.icon}</span>
+          <div class="hc-status-badge ${badge.cls}" title="${Utils.escapeHtml(company.overallStatus || badge.label)}">
+            ${badge.icon ? `<span class="hc-status-icon">${badge.icon}</span>` : ''}
+            <span>${badge.label}</span>
           </div>
         </div>
 
@@ -142,13 +131,18 @@ window.CompaniesView = (() => {
 
     cards.forEach(card => {
       const status = card.dataset.status;
+      const rawStatus = card.dataset.rawStatus;
       let show = false;
       if (filter === 'ALL') {
         show = true;
-      } else if (filter === 'In Progress') {
-        show = status === 'In Progress' || status === 'Pending';
+      } else if (filter === 'Selected') {
+        show = status === 'Selected' || rawStatus === 'Passed';
+      } else if (filter === 'Rejected') {
+        show = status === 'Rejected' || rawStatus === 'Failed';
+      } else if (filter === 'On Hold' || filter === 'Hold') {
+        show = status === 'On Hold' || status === 'Hold' || (status !== 'Selected' && rawStatus !== 'Passed' && status !== 'Rejected' && rawStatus !== 'Failed');
       } else {
-        show = status === filter;
+        show = status === filter || rawStatus === filter;
       }
 
       card.style.display = show ? '' : 'none';

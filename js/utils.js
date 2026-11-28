@@ -156,6 +156,30 @@ window.Utils = (() => {
     return single.slice(0, 2).toUpperCase();
   }
 
+  // ── Company Status Badge ────────────────────────────
+  function getCompanyStatusBadge(outcome) {
+    const norm = (outcome || '').toLowerCase().trim();
+    if (norm === 'passed' || norm === 'selected') {
+      return {
+        label: 'Selected',
+        icon: Icons.statusTick(15),
+        cls: 'status-selected'
+      };
+    }
+    if (norm === 'rejected' || norm === 'failed') {
+      return {
+        label: 'Rejected',
+        icon: Icons.statusCross(15),
+        cls: 'status-rejected'
+      };
+    }
+    return {
+      label: 'On Hold',
+      icon: Icons.statusClock(15),
+      cls: 'status-hold'
+    };
+  }
+
   // ── Outcome ─────────────────────────────────────────
   function getOutcomeBadgeClass(outcome) {
     switch (outcome) {
@@ -267,6 +291,7 @@ window.Utils = (() => {
     uuid, formatDate, formatDateLong, formatDateRelative, formatTime, formatDuration,
     getMonthLabel, getDaysInMonth, getFirstDayOfMonth, isToday, isFuture, toDateString,
     getGreeting, getCompanyColor, getCompanyInitials,
+    getCompanyStatusBadge,
     getOutcomeBadgeClass, getOutcomeIcon,
     getDifficultyLabel, getDifficultyColor, getQuestionStatusBadgeClass, getQuestionCardClass,
     getProgressColor, getConfidenceColor,

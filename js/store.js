@@ -21,15 +21,14 @@ window.Store = (() => {
       currentUser = null;
     }
 
+    // Default to community guest user so visitors can view and append without being blocked
     if (!currentUser) {
-      window.location.hash = 'auth';
+      currentUser = { id: 'public-community', username: 'Guest' };
     }
-    
-    // Watch for manual hash changes while logged out
+
+    // Watch for manual hash changes
     window.addEventListener('hashchange', () => {
-      if (!currentUser && window.location.hash !== '#auth') {
-        Router.replace('auth');
-      } else if (currentUser && window.location.hash === '#auth') {
+      if (currentUser && window.location.hash === '#auth') {
         Router.replace('home');
       }
     });

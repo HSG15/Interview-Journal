@@ -33,6 +33,11 @@ window.Icons = (() => {
   const xCircle     = (color='var(--c-red)') => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`;
   const clock       = (color='var(--c-orange)') => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
 
+  // Company status pill icons (matching Apple outline circular style)
+  const statusTick  = (size = 15) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="9.5"/><polyline points="8 12 11 15 16 9"/></svg>`;
+  const statusClock = (size = 15) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="9.5"/><polyline points="12 7 12 12 15 14"/></svg>`;
+  const statusCross = (size = 15) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="9.5"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>`;
+
   // Content icons
   const briefcase   = (size=24) => svg('<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="12.01"/>', size);
   const questionMark= (size=24) => svg('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>', size);
@@ -56,6 +61,7 @@ window.Icons = (() => {
     home, calendar, plus, building, settingsIcon, messageCircle,
     search, edit, trash, chevronLeft, chevronRight, chevronDown, xMark, share, download, upload,
     checkCircle, xCircle, clock,
+    statusTick, statusClock, statusCross,
     briefcase, questionMark, bookOpen, star, mapPin, person, video, phone, tag, info,
     moon, sun, monitor, trendUp, layers, journal, lock,
   };

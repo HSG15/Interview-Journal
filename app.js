@@ -51,7 +51,10 @@
   Router.define('settings',                SettingsView.render);
 
   // ── Init auth and router ─────────────────────────────
-  Store.initAuth().then(() => {
+  Store.initAuth().then(async () => {
+    if (window.DB && window.DB.syncLocalToSupabaseIfEmpty) {
+      await window.DB.syncLocalToSupabaseIfEmpty();
+    }
     Router.init();
     console.log('🎯 Interview Journal — loaded.');
   });

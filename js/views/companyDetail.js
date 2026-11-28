@@ -233,7 +233,7 @@ window.CompanyDetailView = (() => {
         };
       }
 
-      const statuses = ['In Progress', 'Passed', 'Rejected', 'Ghosted', 'On Hold'];
+      const statuses = ['Hold', 'Selected', 'Rejected', 'In Progress', 'Passed', 'On Hold', 'Ghosted'];
       const html = `
         <div class="form-section" style="padding: var(--sp-2) var(--sp-5) var(--sp-5);">
           <div class="input-group">

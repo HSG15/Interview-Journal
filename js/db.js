@@ -1,5 +1,5 @@
 /* ===================================================
-   INTERVIEW JOURNAL — IndexedDB Offline Cache
+   INTERVIEW JOURNAL — Data Layer (Supabase Cloud + IndexedDB Cache)
    =================================================== */
 
 window.DB = (() => {
@@ -14,7 +14,6 @@ window.DB = (() => {
 
         request.onupgradeneeded = (e) => {
           const db = e.target.result;
-          
           if (!db.objectStoreNames.contains('companies')) {
             db.createObjectStore('companies', { keyPath: 'id' });
           }
@@ -46,26 +45,26 @@ window.DB = (() => {
     return db.transaction(storeName, mode).objectStore(storeName);
   }
 
-  // Generic Operations
-  async function getAll(storeName) {
+  // Local IndexedDB Operations
+  async function getAllLocal(storeName) {
     const store = await getStore(storeName);
     return new Promise((resolve, reject) => {
       const req = store.getAll();
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => resolve(req.result || []);
       req.onerror = () => reject(req.error);
     });
   }
 
-  async function get(storeName, id) {
+  async function getLocal(storeName, id) {
     const store = await getStore(storeName);
     return new Promise((resolve, reject) => {
       const req = store.get(id);
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => resolve(req.result || null);
       req.onerror = () => reject(req.error);
     });
   }
 
-  async function put(storeName, data) {
+  async function putLocal(storeName, data) {
     const store = await getStore(storeName, 'readwrite');
     return new Promise((resolve, reject) => {
       const req = store.put(data);
@@ -74,25 +73,8 @@ window.DB = (() => {
     });
   }
 
-  async function remove(storeName, id) {
-    const store = await getStore(storeName, 'readwrite');
-    return new Promise((resolve, reject) => {
-      const req = store.delete(id);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function clear(storeName) {
-    const store = await getStore(storeName, 'readwrite');
-    return new Promise((resolve, reject) => {
-      const req = store.clear();
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function putAll(storeName, items) {
+  async function putAllLocal(storeName, items) {
+    if (!items || items.length === 0) return;
     const db = await initDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(storeName, 'readwrite');
@@ -103,27 +85,139 @@ window.DB = (() => {
     });
   }
 
-  // Queue Operations for Offline Sync
-  async function enqueueMutation(mutation) {
-    // mutation = { table, action: 'insert'|'update'|'delete', data, timestamp }
-    const store = await getStore('sync_queue', 'readwrite');
+  async function removeLocal(storeName, id) {
+    const store = await getStore(storeName, 'readwrite');
     return new Promise((resolve, reject) => {
-      const req = store.add(mutation);
+      const req = store.delete(id);
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
   }
-  
-  async function getSyncQueue() {
-    return getAll('sync_queue');
+
+  async function clearLocal(storeName) {
+    const store = await getStore(storeName, 'readwrite');
+    return new Promise((resolve, reject) => {
+      const req = store.clear();
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
   }
 
-  async function dequeueMutation(sync_id) {
-    return remove('sync_queue', sync_id);
+  // Cloud (Supabase) + Local Hybrid Operations
+  async function getAll(storeName) {
+    if (window.SupabaseClient) {
+      try {
+        const { data, error } = await window.SupabaseClient.from(storeName).select('*');
+        if (!error && data) {
+          // Cache to local IndexedDB in background
+          putAllLocal(storeName, data).catch(() => {});
+          return data;
+        }
+        if (error) console.warn(`Supabase select error (${storeName}):`, error.message);
+      } catch (err) {
+        console.warn(`Supabase getAll failed for ${storeName}, falling back to local:`, err);
+      }
+    }
+    return getAllLocal(storeName);
+  }
+
+  async function get(storeName, id) {
+    if (window.SupabaseClient) {
+      try {
+        const { data, error } = await window.SupabaseClient.from(storeName).select('*').eq('id', id).maybeSingle();
+        if (!error && data) {
+          putLocal(storeName, data).catch(() => {});
+          return data;
+        }
+        if (error) console.warn(`Supabase get error (${storeName}):`, error.message);
+      } catch (err) {
+        console.warn(`Supabase get failed for ${storeName}, falling back to local:`, err);
+      }
+    }
+    return getLocal(storeName, id);
+  }
+
+  async function put(storeName, data) {
+    // Save to local first for zero latency
+    await putLocal(storeName, data);
+
+    if (window.SupabaseClient) {
+      try {
+        const { error } = await window.SupabaseClient.from(storeName).upsert(data);
+        if (error) console.error(`Supabase put error (${storeName}):`, error.message);
+      } catch (err) {
+        console.warn(`Supabase put failed for ${storeName}:`, err);
+      }
+    }
+    return data.id;
+  }
+
+  async function remove(storeName, id) {
+    await removeLocal(storeName, id);
+
+    if (window.SupabaseClient) {
+      try {
+        const { error } = await window.SupabaseClient.from(storeName).delete().eq('id', id);
+        if (error) console.error(`Supabase delete error (${storeName}):`, error.message);
+      } catch (err) {
+        console.warn(`Supabase delete failed for ${storeName}:`, err);
+      }
+    }
+    return true;
+  }
+
+  async function clear(storeName) {
+    await clearLocal(storeName);
+
+    if (window.SupabaseClient) {
+      try {
+        await window.SupabaseClient.from(storeName).delete().neq('id', '___non_existent___');
+      } catch (err) {
+        console.warn(`Supabase clear failed for ${storeName}:`, err);
+      }
+    }
+  }
+
+  async function putAll(storeName, items) {
+    await putAllLocal(storeName, items);
+
+    if (window.SupabaseClient && items.length > 0) {
+      try {
+        const { error } = await window.SupabaseClient.from(storeName).upsert(items);
+        if (error) console.error(`Supabase putAll error (${storeName}):`, error.message);
+      } catch (err) {
+        console.warn(`Supabase putAll failed for ${storeName}:`, err);
+      }
+    }
+  }
+
+  // Automatic one-time sync: pushes existing local IndexedDB data to Supabase if Supabase is empty
+  async function syncLocalToSupabaseIfEmpty() {
+    if (!window.SupabaseClient) return;
+    try {
+      const { data, error } = await window.SupabaseClient.from('companies').select('id').limit(1);
+      if (!error && (!data || data.length === 0)) {
+        const [comps, ints, topics, qs] = await Promise.all([
+          getAllLocal('companies'),
+          getAllLocal('interview_rounds'),
+          getAllLocal('topics'),
+          getAllLocal('questions')
+        ]);
+
+        if (comps.length > 0) await window.SupabaseClient.from('companies').upsert(comps);
+        if (ints.length > 0) await window.SupabaseClient.from('interview_rounds').upsert(ints);
+        if (topics.length > 0) await window.SupabaseClient.from('topics').upsert(topics);
+        if (qs.length > 0) await window.SupabaseClient.from('questions').upsert(qs);
+        console.log('✅ Initial local data synced to Supabase cloud database!');
+      }
+    } catch (e) {
+      console.warn('Sync to Supabase skipped:', e);
+    }
   }
 
   return {
     initDB, getAll, get, put, putAll, remove, clear,
-    enqueueMutation, getSyncQueue, dequeueMutation
+    getAllLocal, getLocal, putLocal, putAllLocal, removeLocal, clearLocal,
+    syncLocalToSupabaseIfEmpty
   };
 })();

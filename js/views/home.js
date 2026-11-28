@@ -59,7 +59,7 @@ window.HomeView = (() => {
           <span class="section-action" id="home-add-company">+ New</span>` : ''}
         </div>
         ${companies.length
-          ? `<div class="companies-grid home-company-grid" id="home-company-grid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:16px">
+          ? `<div class="companies-grid home-company-grid" id="home-company-grid">
               ${companies.map((c, i) => renderCompanyCard(c, i)).join('')}
              </div>`
           : renderEmptyState()
@@ -107,20 +107,9 @@ window.HomeView = (() => {
       </div>`;
   }
 
-  // ── Status Indicator Config ────────────────────────────
-  // Small colored circle with icon for top-right corner
-  const STATUS_DOT = {
-    'Passed':      { icon: '✓', bg: '#34C759' },
-    'Rejected':    { icon: '✕', bg: '#FF3B30' },
-    'In Progress': { icon: '⏳', bg: '#FF9F0A' },
-    'Pending':     { icon: '⏳', bg: '#FF9F0A' },
-    'Upcoming':    { icon: '📅', bg: '#007AFF' },
-    'Ghosted':     { icon: '👻', bg: '#8E8E93' },
-    'On Hold':     { icon: '⏸️', bg: '#8E8E93' },
-  };
-
-  function getStatusDot(outcome) {
-    return STATUS_DOT[outcome] || STATUS_DOT['In Progress'];
+  // ── Company Status Badge ───────────────────────────────
+  function getCompanyStatusBadge(outcome) {
+    return Utils.getCompanyStatusBadge(outcome);
   }
 
   // Uniform avatar color for all companies
@@ -128,7 +117,7 @@ window.HomeView = (() => {
 
   function renderCompanyCard(company, idx) {
     const initials = Utils.getCompanyInitials(company.name);
-    const dot      = getStatusDot(company.overallStatus);
+    const badge    = getCompanyStatusBadge(company.overallStatus);
     const location = company.latestLocation ? Utils.escapeHtml(company.latestLocation) : '';
     const lastDate = company.latestDate ? Utils.formatDate(company.latestDate) : '';
 
@@ -136,15 +125,16 @@ window.HomeView = (() => {
       <div class="hc-card stagger-item pressable" data-company="${Utils.escapeHtml(company.name)}"
            style="animation-delay:${60 + idx * 40}ms">
 
-        <!-- Row 1: Avatar + Name + Status dot -->
+        <!-- Row 1: Avatar + Name + Status badge -->
         <div class="hc-row1">
           <div class="hc-avatar-uniform">${initials}</div>
           <div class="hc-name-block">
             <div class="hc-company-name">${Utils.escapeHtml(company.name)}</div>
             ${location ? `<div class="hc-location">${location}</div>` : ''}
           </div>
-          <div class="hc-status-dot" style="background:${dot.bg}" title="${company.overallStatus}">
-            <span>${dot.icon}</span>
+          <div class="hc-status-badge ${badge.cls}" title="${Utils.escapeHtml(company.overallStatus || badge.label)}">
+            ${badge.icon ? `<span class="hc-status-icon">${badge.icon}</span>` : ''}
+            <span>${badge.label}</span>
           </div>
         </div>
 

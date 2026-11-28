@@ -11,13 +11,13 @@ window.Toast = (() => {
       try {
         const audio = new Audio('/tune.mp3');
         audio.play().catch(e => console.log('Audio playback prevented:', e));
-      } catch (e) {}
+      } catch (e) { }
     }
 
     const iconMap = {
       success: Icons.checkCircle('#34C759'),
-      error:   Icons.xCircle('#FF3B30'),
-      info:    Icons.info(20),
+      error: Icons.xCircle('#FF3B30'),
+      info: Icons.info(20),
       default: Icons.checkCircle('#34C759'), // Fallback to success icon for default minimal style
     };
 
@@ -121,7 +121,7 @@ window.Modal = (() => {
     if (onOpen) {
       setTimeout(() => onOpen(backdrop, close), 0);
     }
-    
+
     return { close };
   }
 
