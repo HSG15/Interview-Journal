@@ -15,6 +15,7 @@ window.CompaniesView = (() => {
 
     try {
       const companies = await Store.getCompanies();
+      const isAdmin = Store.isAdmin();
 
     el.innerHTML = `
       <div style="padding-top:var(--sp-4);padding-bottom:calc(var(--nav-height) + var(--sp-6))">
@@ -22,18 +23,19 @@ window.CompaniesView = (() => {
         <div style="padding:var(--sp-2) var(--page-padding) var(--sp-4);display:flex;align-items:center;justify-content:space-between">
           <div>
             <h1 style="font-size:var(--fs-largetitle);font-weight:var(--fw-bold);margin:0">Companies</h1>
-            <div style="font-size:var(--fs-caption1);color:var(--c-text-3);margin-top:2px">Filter & browse tracked companies</div>
+            <div style="font-size:var(--fs-caption1);color:var(--c-text-3);margin-top:2px">${isAdmin ? 'Filter &amp; browse tracked companies' : 'Browse tracked companies'}</div>
           </div>
           <button class="home-search-btn" id="companies-search-btn" aria-label="Search">${Icons.search(20)}</button>
         </div>
 
+        ${isAdmin ? `
         <!-- Filter bar -->
         <div class="filter-bar" id="companies-filter" style="margin-bottom:var(--sp-4);padding:0 var(--page-padding);display:flex;gap:8px;overflow-x:auto">
           <div class="filter-chip active" data-filter="ALL">All (${companies.length})</div>
           <div class="filter-chip" data-filter="Selected">${Icons.statusTick(14)} Selected</div>
           <div class="filter-chip" data-filter="Rejected">${Icons.statusCross(14)} Rejected</div>
           <div class="filter-chip" data-filter="On Hold">${Icons.statusClock(14)} On Hold</div>
-        </div>
+        </div>` : ''}
 
         <!-- Companies Count Bar -->
         <div style="padding:0 var(--page-padding);margin-bottom:12px;font-size:var(--fs-caption1);color:var(--c-text-3)">
@@ -43,14 +45,14 @@ window.CompaniesView = (() => {
         <!-- Grid -->
         ${companies.length ? `
           <div class="companies-grid home-company-grid" id="companies-grid" style="padding:0 var(--page-padding);">
-            ${companies.map((c, idx) => renderCompanyCard(c, idx)).join('')}
+            ${companies.map((c, idx) => renderCompanyCard(c, idx, isAdmin)).join('')}
           </div>
         ` : `
           <div class="empty-state">
             <div class="empty-icon">${Icons.building(40)}</div>
             <div class="empty-title">No companies yet</div>
-            <div class="empty-subtitle">${Store.isAdmin() ? 'Add your first interview to start tracking.' : 'No recorded companies yet.'}</div>
-            ${Store.isAdmin() ? `
+            <div class="empty-subtitle">${isAdmin ? 'Add your first interview to start tracking.' : 'No recorded companies yet.'}</div>
+            ${isAdmin ? `
             <button class="btn btn-primary" onclick="Router.push('add')">
               ${Icons.plus(16)} Add Interview
             </button>` : ''}
@@ -81,30 +83,30 @@ window.CompaniesView = (() => {
     }
   }
 
-  function renderCompanyCard(company, idx) {
+  function renderCompanyCard(company, idx, isAdmin = Store.isAdmin()) {
     const initials = Utils.getCompanyInitials(company.name);
-    const badge    = getCompanyStatusBadge(company.overallStatus);
+    const badge    = isAdmin ? getCompanyStatusBadge(company.overallStatus) : null;
     const location = company.latestLocation ? Utils.escapeHtml(company.latestLocation) : '';
     const lastDate = company.latestDate ? Utils.formatDate(company.latestDate) : '';
 
     return `
       <div class="hc-card stagger-item pressable"
            data-company="${Utils.escapeHtml(company.name)}"
-           data-status="${badge.label}"
-           data-raw-status="${Utils.escapeHtml(company.overallStatus || badge.label)}"
+           ${isAdmin && badge ? `data-status="${badge.label}" data-raw-status="${Utils.escapeHtml(company.overallStatus || badge.label)}"` : ''}
            style="animation-delay:${40 + idx * 30}ms">
 
-        <!-- Row 1: Avatar + Name + Status badge -->
+        <!-- Row 1: Avatar + Name + Status badge (Admin only) -->
         <div class="hc-row1">
           <div class="hc-avatar-uniform">${initials}</div>
           <div class="hc-name-block">
             <div class="hc-company-name">${Utils.escapeHtml(company.name)}</div>
             ${location ? `<div class="hc-location">${location}</div>` : ''}
           </div>
+          ${isAdmin && badge ? `
           <div class="hc-status-badge ${badge.cls}" title="${Utils.escapeHtml(company.overallStatus || badge.label)}">
             ${badge.icon ? `<span class="hc-status-icon">${badge.icon}</span>` : ''}
             <span>${badge.label}</span>
-          </div>
+          </div>` : ''}
         </div>
 
         <!-- Row 2: Metadata chips -->

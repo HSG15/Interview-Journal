@@ -121,21 +121,36 @@ window.Store = (() => {
   async function signup() { throw new Error('Signup disabled.'); }
   async function resetPassword() { throw new Error('Reset disabled.'); }
 
+  // ── Non-admin privacy helpers ───────────────────────
+  function redactCompany(company) {
+    if (!company || isAdmin()) return company;
+    const { status, overallStatus, ...safe } = company;
+    return safe;
+  }
+
+  function redactInterview(interview) {
+    if (!interview || isAdmin()) return interview;
+    const { outcome, ...safe } = interview;
+    return safe;
+  }
+
   // ── Companies ───────────────────────────────────────
   async function getAllCompaniesRaw() {
     const data = await DB.getAll('companies');
-    return data.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+    return data
+      .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
+      .map(redactCompany);
   }
 
   async function getCompany(id) {
-    return DB.get('companies', id);
+    return redactCompany(await DB.get('companies', id));
   }
   
   async function getCompanyByName(name) {
     if (!name) return null;
     const all = await DB.getAll('companies');
     const match = all.find(c => c.name.toLowerCase() === name.trim().toLowerCase());
-    return match || null;
+    return match ? redactCompany(match) : null;
   }
 
   async function saveCompany(companyData) {
@@ -169,7 +184,7 @@ window.Store = (() => {
 
     const data = await DB.getAll('interview_rounds');
     return data
-      .map(i => ({ ...i, company: compMap[i.company_id] || '' }))
+      .map(i => redactInterview({ ...i, company: compMap[i.company_id] || '' }))
       .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
   }
 
@@ -177,7 +192,7 @@ window.Store = (() => {
     const local = await DB.get('interview_rounds', id);
     if (local) {
       const comp = await DB.get('companies', local.company_id);
-      return { ...local, company: comp ? comp.name : '' };
+      return redactInterview({ ...local, company: comp ? comp.name : '' });
     }
     return null;
   }
@@ -391,8 +406,8 @@ window.Store = (() => {
     const data = {
       version: 2,
       timestamp: new Date().toISOString(),
-      companies,
-      interviews,
+      companies: companies.map(redactCompany),
+      interviews: interviews.map(redactInterview),
       questions,
       topics
     };
@@ -573,14 +588,15 @@ window.Store = (() => {
       const rounds = interviews.filter(i => i.company_id === c.id);
       const sortedRounds = rounds.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
       const totalQuestions = rounds.reduce((sum, r) => sum + (qCountMap[r.id] || 0), 0);
-      
+      const { status, ...companyRest } = c;
+
       return {
-        ...c,
+        ...companyRest,
+        ...(isAdmin() ? { status, overallStatus: status } : {}),
         key: c.name.toLowerCase(),
         rounds: sortedRounds,
         totalQuestions,
         latestDate: sortedRounds[0]?.date || null,
-        overallStatus: c.status,
         latestLocation: c.location
       };
     }).sort((a, b) => new Date(b.latestDate || 0) - new Date(a.latestDate || 0));

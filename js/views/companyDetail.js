@@ -96,9 +96,10 @@ window.CompanyDetailView = (() => {
                 <button class="dv-icon-btn" id="cd-edit-company" title="Edit Company Details" style="margin-left:8px; width:28px; height:28px; opacity:0.7">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                 </button>` : ''}
+                ${isAdmin && overallStatus ? `
                 <span class="dv-outcome-badge outcome-${overallStatus.toLowerCase().replace(' ', '-')}">
                   ${Utils.getOutcomeIcon(overallStatus)} ${overallStatus}
-                </span>
+                </span>` : ''}
               </div>
               <div class="cd-header-meta">
                 ${compObj.location ? `<span>${Utils.escapeHtml(compObj.location)}</span><span class="cd-meta-bullet">·</span>` : ''}
@@ -125,7 +126,7 @@ window.CompanyDetailView = (() => {
           </div>
 
           <div class="cd-rounds-stack" id="cd-rounds-stack">
-            ${rounds.map((r, idx) => renderRoundCard(r, idx, rounds.length, roundsQuestions[idx].length)).join('')}
+            ${rounds.map((r, idx) => renderRoundCard(r, idx, rounds.length, roundsQuestions[idx].length, isAdmin)).join('')}
           </div>
         </div>
 
@@ -153,7 +154,7 @@ window.CompanyDetailView = (() => {
     bindEvents(el, companyName, rounds);
   }
 
-  function renderRoundCard(round, idx, totalRounds, qCount) {
+  function renderRoundCard(round, idx, totalRounds, qCount, isAdmin = Store.isAdmin()) {
 
     return `
       <div class="cd-stacked-round-card pressable" data-round-id="${round.id}">
@@ -172,7 +173,7 @@ window.CompanyDetailView = (() => {
 
         <div class="cd-stacked-round-right">
           ${qCount > 0 ? `<span class="cd-q-count-badge">${qCount} Q</span>` : ''}
-          <span class="cd-outcome-pill ${outcomeBadgeCls(round.outcome)}">${round.outcome}</span>
+          ${isAdmin && round.outcome ? `<span class="cd-outcome-pill ${outcomeBadgeCls(round.outcome)}">${round.outcome}</span>` : ''}
           <span class="cd-round-arrow">${Icons.chevronRight(18)}</span>
         </div>
       </div>`;

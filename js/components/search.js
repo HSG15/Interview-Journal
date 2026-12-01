@@ -4,6 +4,7 @@
 
 window.Search = (() => {
   let isOpen = false;
+  let searchSeq = 0;
   const debouncedSearch = Utils.debounce(runSearch, 200);
 
   function open() {
@@ -70,21 +71,32 @@ window.Search = (() => {
     `;
   }
 
-  function runSearch(query) {
+  async function runSearch(query) {
+    const seq = ++searchSeq;
     const resultsEl = document.getElementById('search-results');
     if (!resultsEl) return;
 
-    if (!query.trim()) {
+    const trimmed = query.trim();
+    if (!trimmed) {
       resultsEl.innerHTML = renderEmpty();
       return;
     }
 
-    const results = Store.search(query.trim());
+    const [results, allInts] = await Promise.all([
+      Store.search(trimmed),
+      Store.getAllInterviews()
+    ]);
+    if (seq !== searchSeq || !isOpen) return;
+
+    const isAdmin = Store.isAdmin();
+    const intMap = {};
+    allInts.forEach(item => { intMap[item.id] = item; });
+
     const { interviews, questions, companies } = results;
     const hasResults = interviews.length || questions.length || companies.length;
 
     if (!hasResults) {
-      resultsEl.innerHTML = renderNoResults(query);
+      resultsEl.innerHTML = renderNoResults(trimmed);
       return;
     }
 
@@ -95,14 +107,14 @@ window.Search = (() => {
       companies.forEach(name => {
         const color = Utils.getCompanyColor(name);
         const initials = Utils.getCompanyInitials(name);
-        const count = Store.getAllInterviews().filter(i => i.company === name).length;
+        const count = allInts.filter(i => i.company === name).length;
         html += `
           <div class="search-result-item pressable" data-action="company" data-name="${Utils.escapeHtml(name)}">
             <div class="search-result-icon" style="background:${color}20">
               <div class="company-avatar avatar-sm" style="background:${color};width:36px;height:36px;border-radius:8px;">${initials}</div>
             </div>
             <div>
-              <div style="font-size:var(--fs-callout);font-weight:var(--fw-semibold)">${Utils.highlight(name, query)}</div>
+              <div style="font-size:var(--fs-callout);font-weight:var(--fw-semibold)">${Utils.highlight(name, trimmed)}</div>
               <div style="font-size:var(--fs-footnote);color:var(--c-text-3)">${count} interview${count !== 1 ? 's' : ''}</div>
             </div>
           </div>
@@ -121,10 +133,10 @@ window.Search = (() => {
               <div class="company-avatar avatar-sm" style="background:${color};width:36px;height:36px;border-radius:8px;">${initials}</div>
             </div>
             <div style="flex:1;min-width:0">
-              <div style="font-size:var(--fs-callout);font-weight:var(--fw-semibold)">${Utils.highlight(i.company, query)}</div>
-              <div style="font-size:var(--fs-footnote);color:var(--c-text-3)">${i.round} · ${Utils.formatDate(i.date)}</div>
+              <div style="font-size:var(--fs-callout);font-weight:var(--fw-semibold)">${Utils.highlight(i.company, trimmed)}</div>
+              <div style="font-size:var(--fs-footnote);color:var(--c-text-3)">${Utils.escapeHtml(i.round)} · ${Utils.formatDate(i.date)}</div>
             </div>
-            <span class="badge ${Utils.getOutcomeBadgeClass(i.outcome)}">${i.outcome}</span>
+            ${isAdmin && i.outcome ? `<span class="badge ${Utils.getOutcomeBadgeClass(i.outcome)}">${Utils.escapeHtml(i.outcome)}</span>` : ''}
           </div>
         `;
       });
@@ -133,15 +145,16 @@ window.Search = (() => {
     if (questions.length) {
       html += `<div class="search-section-title">Questions</div>`;
       questions.forEach(q => {
-        const interview = Store.getInterview(q.interviewId);
+        const qIntId = q.interviewId || q.interview_id;
+        const interview = intMap[qIntId];
         html += `
-          <div class="search-result-item pressable" data-action="interview" data-id="${q.interviewId}">
+          <div class="search-result-item pressable" data-action="interview" data-id="${qIntId}">
             <div class="search-result-icon" style="background:var(--c-accent-soft);color:var(--c-accent);">
               ${Icons.questionMark(20)}
             </div>
             <div style="flex:1;min-width:0">
-              <div style="font-size:var(--fs-callout);font-weight:var(--fw-medium)">${Utils.highlight(Utils.truncate(q.question, 50), query)}</div>
-              <div style="font-size:var(--fs-footnote);color:var(--c-text-3)">${q.topic || 'No topic'} · ${interview ? interview.company : ''}</div>
+              <div style="font-size:var(--fs-callout);font-weight:var(--fw-medium)">${Utils.highlight(Utils.truncate(q.question, 50), trimmed)}</div>
+              <div style="font-size:var(--fs-footnote);color:var(--c-text-3)">${Utils.escapeHtml(q.topic || 'No topic')} · ${interview ? Utils.escapeHtml(interview.company) : ''}</div>
             </div>
           </div>
         `;

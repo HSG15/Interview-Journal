@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -9,29 +10,34 @@
   <meta name="mobile-web-app-capable" content="yes" />
 
   <title>Interview Journal — Never forget an interview again.</title>
-  <meta name="description" content="Interview Journal is your personal interview diary. Log every question, track every round, and review your journey beautifully." />
+  <meta name="description"
+    content="Interview Journal is your personal interview diary. Log every question, track every round, and review your journey beautifully." />
 
   <!-- Design System -->
   <link rel="stylesheet" href="css/variables.css?v=41" />
   <link rel="stylesheet" href="css/base.css?v=41" />
   <link rel="stylesheet" href="css/animations.css?v=41" />
   <link rel="stylesheet" href="css/components.css?v=41" />
-  <link rel="stylesheet" href="css/views.css?v=41" />
+  <link rel="stylesheet" href="css/views.css?v=42" />
 
   <!-- Favicon (inline SVG) -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📓</text></svg>" />
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📓</text></svg>" />
 
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     /* Critical inline overrides */
-    #bottom-nav { border-top: 1px solid var(--c-separator); }
+    #bottom-nav {
+      border-top: 1px solid var(--c-separator);
+    }
 
     /* Slider accent track color */
     input[type=range]#f-difficulty {
       accent-color: var(--c-accent);
     }
+
     input[type=range]#f-confidence {
       accent-color: var(--c-green);
     }
@@ -40,13 +46,11 @@
 
     /* Smooth slider track fill */
     .slider {
-      background: linear-gradient(
-        to right,
-        var(--c-accent) 0%,
-        var(--c-accent) 50%,
-        var(--c-fill) 50%,
-        var(--c-fill) 100%
-      );
+      background: linear-gradient(to right,
+          var(--c-accent) 0%,
+          var(--c-accent) 50%,
+          var(--c-fill) 50%,
+          var(--c-fill) 100%);
     }
 
     /* Press feedback on calendar day */
@@ -74,7 +78,10 @@
       scrollbar-width: none;
       -ms-overflow-style: none;
     }
-    *::-webkit-scrollbar { display: none; }
+
+    *::-webkit-scrollbar {
+      display: none;
+    }
 
     /* ── WIDE LAYOUT & 4-COLUMN COMPANIES GRID ── */
     .home-header,
@@ -268,6 +275,7 @@
     }
 
     @media (max-width: 760px) {
+
       .home-header,
       .home-section,
       .company-detail-hero,
@@ -278,45 +286,55 @@
         padding-left: 16px !important;
         padding-right: 16px !important;
       }
+
       .home-header {
         align-items: flex-start !important;
         padding-top: 18px !important;
         padding-bottom: 14px !important;
         gap: 10px !important;
       }
+
       .home-greeting {
         font-size: 25px !important;
         white-space: nowrap !important;
       }
+
       .home-greeting-sub {
         font-size: 13.5px !important;
       }
+
       .stats-grid {
         grid-template-columns: repeat(2, 1fr) !important;
         gap: 12px !important;
         margin-bottom: 18px !important;
       }
+
       .stat-card {
         padding: 16px !important;
         min-height: 124px !important;
         border-radius: 16px !important;
         gap: 12px !important;
       }
+
       .stat-card-icon {
         width: 42px !important;
         height: 42px !important;
         border-radius: 12px !important;
       }
+
       .stat-card-value {
         font-size: 26px !important;
       }
+
       .stat-meta-row {
         padding-top: 10px !important;
       }
+
       .stat-card-label-chip {
         font-size: 12px !important;
         padding: 4px 10px !important;
       }
+
       .hc-card {
         padding: 18px !important;
         min-height: auto !important;
@@ -330,10 +348,12 @@
         white-space: normal !important;
         font-size: 22px !important;
       }
+
       .stat-card-icon {
         width: 36px !important;
         height: 36px !important;
       }
+
       .stat-card-value {
         font-size: 22px !important;
       }
@@ -385,6 +405,7 @@
     }
   </style>
 </head>
+
 <body>
   <div id="app">
     <!-- Main view container -->
@@ -407,31 +428,32 @@
   <script type="module" src="/js/supabaseClient.js?v=39"></script>
   <script type="module" src="/js/views/auth.js?v=39"></script>
   <script type="module" src="/js/migration.js?v=39"></script>
-  
+
   <!-- ── JS: Utilities & Store ── -->
-  <script type="module" src="/js/icons.js?v=39"></script>
-  <script type="module" src="/js/utils.js?v=39"></script>
-  <script type="module" src="/js/db.js?v=39"></script>
-  <script type="module" src="/js/store.js?v=39"></script>
+  <script type="module" src="/js/icons.js?v=42"></script>
+  <script type="module" src="/js/utils.js?v=42"></script>
+  <script type="module" src="/js/db.js?v=42"></script>
+  <script type="module" src="/js/store.js?v=42"></script>
 
   <!-- ── JS: Components ── -->
-  <script type="module" src="/js/components/ui.js?v=39"></script>
-  <script type="module" src="/js/components/navbar.js?v=39"></script>
-  <script type="module" src="/js/components/search.js?v=39"></script>
+  <script type="module" src="/js/components/ui.js?v=42"></script>
+  <script type="module" src="/js/components/navbar.js?v=42"></script>
+  <script type="module" src="/js/components/search.js?v=42"></script>
 
   <!-- ── JS: Views ── -->
-  <script type="module" src="/js/views/home.js?v=39"></script>
-  <script type="module" src="/js/views/calendarView.js?v=39"></script>
-  <script type="module" src="/js/views/addInterview.js?v=39"></script>
-  <script type="module" src="/js/views/detail.js?v=39"></script>
-  <script type="module" src="/js/views/companies.js?v=39"></script>
-  <script type="module" src="/js/views/companyDetail.js?v=39"></script>
-  <script type="module" src="/js/views/companyQuestions.js?v=39"></script>
-  <script type="module" src="/js/views/questions.js?v=39"></script>
-  <script type="module" src="/js/views/settings.js?v=39"></script>
+  <script type="module" src="/js/views/home.js?v=42"></script>
+  <script type="module" src="/js/views/calendarView.js?v=42"></script>
+  <script type="module" src="/js/views/addInterview.js?v=42"></script>
+  <script type="module" src="/js/views/detail.js?v=42"></script>
+  <script type="module" src="/js/views/companies.js?v=42"></script>
+  <script type="module" src="/js/views/companyDetail.js?v=42"></script>
+  <script type="module" src="/js/views/companyQuestions.js?v=42"></script>
+  <script type="module" src="/js/views/questions.js?v=42"></script>
+  <script type="module" src="/js/views/settings.js?v=42"></script>
 
   <!-- ── JS: Router & App ── -->
-  <script type="module" src="/js/router.js?v=39"></script>
-  <script type="module" src="/app.js?v=39"></script>
+  <script type="module" src="/js/router.js?v=42"></script>
+  <script type="module" src="/app.js?v=42"></script>
 </body>
+
 </html>

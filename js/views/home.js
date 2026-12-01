@@ -72,7 +72,7 @@ window.HomeView = (() => {
         </div>
         ${companies.length
           ? `<div class="companies-grid home-company-grid" id="home-company-grid">
-              ${companies.map((c, i) => renderCompanyCard(c, i)).join('')}
+              ${companies.map((c, i) => renderCompanyCard(c, i, isAdmin)).join('')}
              </div>`
           : renderEmptyState(isAdmin)
         }
@@ -134,9 +134,9 @@ window.HomeView = (() => {
   // Uniform avatar color for all companies
   const AVATAR_BG = '#6366F1';
 
-  function renderCompanyCard(company, idx) {
+  function renderCompanyCard(company, idx, isAdmin = Store.isAdmin()) {
     const initials = Utils.getCompanyInitials(company.name);
-    const badge    = getCompanyStatusBadge(company.overallStatus);
+    const badge    = isAdmin ? getCompanyStatusBadge(company.overallStatus) : null;
     const location = company.latestLocation ? Utils.escapeHtml(company.latestLocation) : '';
     const lastDate = company.latestDate ? Utils.formatDate(company.latestDate) : '';
 
@@ -144,17 +144,18 @@ window.HomeView = (() => {
       <div class="hc-card stagger-item pressable" data-company="${Utils.escapeHtml(company.name)}"
            style="animation-delay:${60 + idx * 40}ms">
 
-        <!-- Row 1: Avatar + Name + Status badge -->
+        <!-- Row 1: Avatar + Name + Status badge (Admin only) -->
         <div class="hc-row1">
           <div class="hc-avatar-uniform">${initials}</div>
           <div class="hc-name-block">
             <div class="hc-company-name">${Utils.escapeHtml(company.name)}</div>
             ${location ? `<div class="hc-location">${location}</div>` : ''}
           </div>
+          ${isAdmin && badge ? `
           <div class="hc-status-badge ${badge.cls}" title="${Utils.escapeHtml(company.overallStatus || badge.label)}">
             ${badge.icon ? `<span class="hc-status-icon">${badge.icon}</span>` : ''}
             <span>${badge.label}</span>
-          </div>
+          </div>` : ''}
         </div>
 
         <!-- Row 2: Metadata chips -->

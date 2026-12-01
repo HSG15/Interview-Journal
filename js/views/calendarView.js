@@ -167,6 +167,8 @@ window.CalendarView = (() => {
       cells.push({ day: d, isOtherMonth: false, dateStr: Utils.toDateString(new Date(year, month, d)) });
     }
 
+    const isAdmin = Store.isAdmin();
+
     const html = cells.map((cell, idx) => {
       if (cell.isOtherMonth) return '<div class="calendar-mini-day other-month"></div>';
       
@@ -177,7 +179,9 @@ window.CalendarView = (() => {
       
       const dayInterviews = dateMap[cell.dateStr] || [];
       const dotsHtml = dayInterviews.slice(0, 3).map(i => {
-        const cls = i.outcome === 'Passed' ? 'passed' : i.outcome === 'Failed' ? 'failed' : 'pending';
+        const cls = isAdmin
+          ? (i.outcome === 'Passed' ? 'passed' : i.outcome === 'Failed' ? 'failed' : 'pending')
+          : 'neutral';
         return `<div class="calendar-mini-dot ${cls}"></div>`;
       }).join('');
 
@@ -235,6 +239,8 @@ window.CalendarView = (() => {
       cells.push({ day: d, isOtherMonth: true, dateStr: null });
     }
 
+    const isAdmin = Store.isAdmin();
+
     grid.innerHTML = cells.map((cell, idx) => {
       const colIndex = idx % 7;
       const isWeekend = colIndex === 0 || colIndex === 6;
@@ -243,7 +249,9 @@ window.CalendarView = (() => {
       
       const dayInterviews = cell.dateStr ? (dateMap[cell.dateStr] || []) : [];
       const dotsHtml = dayInterviews.slice(0, 3).map(i => {
-        const cls = i.outcome === 'Passed' ? 'passed' : i.outcome === 'Failed' ? 'failed' : 'pending';
+        const cls = isAdmin
+          ? (i.outcome === 'Passed' ? 'passed' : i.outcome === 'Failed' ? 'failed' : 'pending')
+          : 'neutral';
         return `<div class="calendar-dot ${cls}"></div>`;
       }).join('');
 
@@ -293,6 +301,8 @@ window.CalendarView = (() => {
       return;
     }
 
+    const isAdmin = Store.isAdmin();
+
     section.innerHTML = `
       <div style="margin-bottom:var(--sp-3)">
         <div style="font-size:var(--fs-callout);font-weight:var(--fw-semibold);color:var(--c-text-3)">${Utils.formatDateLong(dateStr)}</div>
@@ -308,7 +318,10 @@ window.CalendarView = (() => {
               <div class="interview-item-meta">${Utils.escapeHtml(i.round)}${i.time ? ' · ' + Utils.formatTime(i.time) : ''}</div>
             </div>
             <div class="interview-item-right">
-              <span class="badge ${Utils.getOutcomeBadgeClass(i.outcome)}">${i.outcome}</span>
+              ${isAdmin && i.outcome
+                ? `<span class="badge ${Utils.getOutcomeBadgeClass(i.outcome)}">${Utils.escapeHtml(i.outcome)}</span>`
+                : `<span style="color:var(--c-text-3);display:inline-flex;align-items:center;">${Icons.chevronRight(16)}</span>`
+              }
             </div>
           </div>
         `;

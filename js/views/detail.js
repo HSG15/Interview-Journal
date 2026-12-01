@@ -121,17 +121,17 @@ window.DetailView = (() => {
               </div>
             </div>
 
+            ${isAdmin ? `
             <!-- Outcome Badge + Edit Company Details button -->
             <div class="dv-outcome-row" style="display:flex;align-items:center;justify-content:space-between">
               <span class="dv-outcome-badge ${outcomeClass(interview.outcome)}">
                 ${Utils.getOutcomeIcon(interview.outcome)}
                 ${interview.outcome || 'Pending'}
               </span>
-              ${isAdmin ? `
               <button class="dv-edit-company-btn" id="dv-edit-company" title="Edit Company Details">
                 ${Icons.edit(13)} Edit Details
-              </button>` : ''}
-            </div>
+              </button>
+            </div>` : ''}
 
             <!-- Meta grid -->
             <div class="dv-meta-divider"></div>
